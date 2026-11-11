@@ -1,0 +1,48 @@
+import os
+import pytest
+from app.models import Setting, Log
+
+
+def test_settings_index_route(auth_client):
+    response = auth_client.get('/settings')
+    assert response.status_code == 200
+    assert b'Settings' in response.data
+    assert b'System Configuration' in response.data
+    assert b'System Maintenance & Database Backup' not in response.data
+
+
+def test_settings_update_post(auth_client, app):
+    response = auth_client.post('/settings', data={
+        'default_volume': '90',
+        'audio_output': 'PA Speaker Hardware',
+        'audio_input': '0',
+        'timezone': 'Asia/Manila'
+    })
+    assert response.status_code == 302
+
+    with app.app_context():
+        assert Setting.get_val('default_volume') == '90'
+        assert Setting.get_val('audio_output') == 'PA Speaker Hardware'
+
+
+def test_settings_backup_removed(auth_client):
+    response = auth_client.get('/settings/backup')
+    assert response.status_code == 404
+
+
+def test_settings_update_hardware_input(auth_client, app):
+    hw_dev = 'alsa_input.usb-audio-device-00.mono-fallback'
+    response = auth_client.post('/settings', data={
+        'default_volume': '85',
+        'audio_output': 'Built-in Audio Digital Stereo (HDMI)',
+        'audio_input': hw_dev,
+        'timezone': 'Asia/Manila',
+        'chime_enabled': 'on',
+        'chime_file': 'ring_notification.mp3'
+    })
+    assert response.status_code == 302
+
+    with app.app_context():
+        assert Setting.get_val('audio_input') == hw_dev
+        assert Setting.get_val('audio_output') == 'Built-in Audio Digital Stereo (HDMI)'
+

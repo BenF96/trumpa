@@ -1,0 +1,925 @@
+{% extends "base.html" %}
+
+{% block title %}Sequence Builder{% endblock %}
+{% block header_title %}Announcement Sequence Builder{% endblock %}
+
+{% block content %}
+<!-- Active Execution Status Banner -->
+<div id="sequence-active-banner" class="alert alert-info d-none align-items-center justify-content-between mb-4 shadow-sm" style="border-left: 4px solid var(--accent-color);">
+    <div class="d-flex align-items-center gap-3">
+        <div class="spinner-grow spinner-grow-sm text-info" role="status"></div>
+        <div>
+            <div class="fw-bold" id="seq-active-title">Sequence Playing...</div>
+            <div class="small text-secondary" id="seq-active-label">Item 1 of 5</div>
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-warning btn-sm" id="seq-btn-pause" onclick="pauseSequence()"><i class="fas fa-pause me-1"></i> Pause</button>
+        <button class="btn btn-success btn-sm d-none" id="seq-btn-resume" onclick="resumeSequence()"><i class="fas fa-play me-1"></i> Resume</button>
+        <button class="btn btn-secondary btn-sm" onclick="skipSequenceItem()"><i class="fas fa-forward me-1"></i> Skip Item</button>
+        <button class="btn btn-danger btn-sm" onclick="stopSequence()"><i class="fas fa-stop me-1"></i> Stop</button>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- ============ Builder Column ============ -->
+    <div class="col-12 col-xl-6">
+        <div class="card-custom h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="mb-0"><i class="fas fa-layer-group me-2 text-primary"></i> <span id="builder-mode-title">New Sequence Builder</span></h5>
+                <button type="button" class="btn btn-outline-info btn-sm" onclick="loadFlagCeremonyPreset()">
+                    <i class="fas fa-flag me-1"></i> Preset: Flag Ceremony
+                </button>
+            </div>
+
+            <form id="sequence-form" method="POST" action="{{ url_for('sequences.create') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" id="seq-form-id" value="">
+                <input type="hidden" id="items_json" name="items_json" value="[]">
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Sequence Title *</label>
+                    <input type="text" id="seq-name" name="name" class="form-control form-control-custom"
+                           placeholder="e.g. Monday Flag Ceremony" required>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <label class="form-label small text-secondary mb-0">Sequence Items (Drag to reorder)</label>
+                    <span class="badge bg-secondary font-monospace" id="seq-total-duration">Est. Duration: 0s</span>
+                </div>
+
+                <!-- Drag-and-Drop Item Container -->
+                <div id="sequence-items-list" class="d-flex flex-column gap-2 mb-3 min-vh-20 p-2 rounded bg-subtle-box" style="min-height: 180px;">
+                    <div class="text-center text-secondary my-auto py-4" id="empty-items-msg">
+                        <i class="fas fa-list-ol fa-2x mb-2 opacity-50"></i>
+                        <div>No items in sequence yet.</div>
+                        <div class="small">Add an Audio File below.</div>
+                    </div>
+                </div>
+
+                <!-- Add Items Button -->
+                <div class="mb-3">
+                    <button type="button" class="btn btn-outline-success w-100 py-2" data-bs-toggle="modal" data-bs-target="#addAudioModal">
+                        <i class="fas fa-plus-circle me-1"></i> Add Audio File from Library
+                    </button>
+                </div>
+
+                <!-- Optional Schedule Block -->
+                <div class="p-3 mb-3 rounded border border-secondary border-opacity-25 bg-subtle-box">
+                    <div class="form-check mb-0">
+                        <input class="form-check-input" type="checkbox" name="schedule_now" id="seq-schedule-now" onchange="toggleInlineSchedule()">
+                        <label class="form-check-label fw-bold small" for="seq-schedule-now">
+                            <i class="far fa-calendar-alt text-info me-1"></i> Schedule this sequence automatically
+                        </label>
+                    </div>
+                    <div id="inline-schedule-fields" class="d-none mt-3">
+                        <div class="row g-2 mb-2">
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small text-secondary">Repeat</label>
+                                <select name="repeat_type" id="inline-sched-repeat" class="form-select form-select-custom form-select-sm" onchange="toggleScheduleFields('inline-sched')">
+                                    <option value="Once">Once</option>
+                                    <option value="Daily">Daily</option>
+                                    <option value="Weekly">Weekly</option>
+                                    <option value="Monthly">Monthly</option>
+                                </select>
+                            </div>
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small text-secondary">Time (24h) *</label>
+                                <input type="time" name="schedule_time" id="inline-sched-time" class="form-control form-control-custom form-control-sm" value="08:00">
+                            </div>
+                        </div>
+                        <div class="mb-2" id="inline-sched-date-wrapper">
+                            <label class="form-label small text-secondary">Date</label>
+                            <input type="date" name="schedule_date_once" id="inline-sched-date" class="form-control form-control-custom form-control-sm">
+                        </div>
+                        <div class="mb-2 d-none" id="inline-sched-weekday-wrapper">
+                            <label class="form-label small text-secondary">Day of Week</label>
+                            <select name="schedule_date_weekly" id="inline-sched-weekday" class="form-select form-select-custom form-select-sm">
+                                {% for day in weekdays %}
+                                <option value="{{ day }}">{{ day }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <input type="hidden" name="schedule_date" id="inline-sched-final-date" value="">
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-secondary flex-grow-1" onclick="previewEntireSequence()">
+                        <i class="fas fa-headphones me-1"></i> Preview Full Sequence
+                    </button>
+                    <button type="submit" class="btn btn-primary flex-grow-1" id="seq-save-btn" onclick="prepareScheduleSubmit('inline-sched')">
+                        <i class="fas fa-save me-1"></i> Save Sequence
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary d-none" id="seq-cancel-edit-btn" onclick="resetBuilderForm()">
+                        Cancel Edit
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ Sequences Library Column ============ -->
+    <div class="col-12 col-xl-6">
+        <div class="card-custom h-100 overflow-hidden" style="max-width: 100%;">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="mb-0"><i class="fas fa-list-check me-2 text-primary"></i> Saved Sequences</h5>
+                    <button type="button" class="btn btn-outline-secondary btn-sm flex-shrink-0" id="btn-toggle-all-items" onclick="toggleAllSequenceItems()">
+                        <i class="fas fa-chevron-down me-1"></i> Expand All
+                    </button>
+                </div>
+                <form method="GET" action="{{ url_for('sequences.index') }}" class="d-flex gap-2 flex-shrink-0">
+                    <input type="text" name="search" class="form-control form-control-custom form-control-sm" placeholder="Search..." value="{{ search_query }}" style="width: 150px;">
+                    <select name="status" class="form-select form-select-custom form-select-sm" onchange="this.form.submit()" style="width: 100px;">
+                        {% for status in statuses %}
+                        <option value="{{ status }}" {{ 'selected' if selected_status == status else '' }}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+
+            {% if sequences %}
+            <div class="d-flex flex-column gap-3 overflow-auto pe-1" style="max-height: 75vh; max-width: 100%;">
+                {% for seq in sequences %}
+                <div class="p-3 rounded border border-secondary border-opacity-25 overflow-hidden bg-subtle-box" style="max-width: 100%;">
+                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2" style="min-width: 0;">
+                        <div style="min-width: 0; flex: 1 1 auto; overflow: hidden;">
+                            <div class="fw-bold fs-6 text-truncate" title="{{ seq.name }}">{{ seq.name }}</div>
+                            <div class="small text-secondary text-truncate">
+                                <i class="fas fa-list-ol me-1"></i> {{ seq.item_count }} items &bull;
+                                <i class="far fa-clock me-1"></i> Est. {{ '%.1f'|format(seq.total_duration or 0) }}s &bull;
+                                <span class="text-info font-monospace">{{ seq.schedule_summary }}</span>
+                            </div>
+                        </div>
+                        <span class="badge-status {{ 'badge-success' if seq.status == 'Scheduled' else 'badge-pending' }} flex-shrink-0">
+                            {{ seq.status }}
+                        </span>
+                    </div>
+
+                    <!-- Items Accordion Preview -->
+                    <div class="mb-3">
+                        <button class="btn btn-link btn-sm p-0 text-decoration-none text-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#seq-items-{{ seq.id }}">
+                            <i class="fas fa-chevron-down me-1"></i> View {{ seq.item_count }} Items
+                        </button>
+                        <div class="collapse mt-2 overflow-auto rounded border border-secondary border-opacity-10" id="seq-items-{{ seq.id }}" style="max-height: 280px; max-width: 100%;">
+                            <div class="list-group list-group-flush small" style="max-width: 100%;">
+                                {% for item in seq.items %}
+                                <div class="list-group-item bg-transparent border-secondary border-opacity-10 d-flex align-items-center justify-content-between py-2 px-2 gap-2" style="width: 100%; max-width: 100%; overflow: hidden;">
+                                    <div class="d-flex align-items-center gap-2" style="width: 0; flex-grow: 1; min-width: 0; overflow: hidden;">
+                                        <span class="badge bg-secondary font-monospace flex-shrink-0">{{ loop.index }}</span>
+                                        {% if item.item_type == 'Text-to-Speech' %}
+                                            <i class="fas fa-comment-dots text-primary flex-shrink-0"></i>
+                                            <span class="text-truncate small" style="display: block; width: 0; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ item.tts_text }}">{{ item.tts_text }}</span>
+                                        {% else %}
+                                            <i class="fas fa-music text-success flex-shrink-0"></i>
+                                            <span class="text-truncate small" style="display: block; width: 0; flex-grow: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ item.audio_file }}">{{ item.audio_file }}</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="text-secondary small font-monospace flex-shrink-0 text-end" style="white-space: nowrap;">
+                                        {% if item.delay_after > 0 %}+{{ '%.1f'|format(item.delay_after) }}s delay{% else %}{{ '%.1f'|format(item.duration or 0) }}s{% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Controls -->
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2 border-top border-secondary border-opacity-25" style="max-width: 100%;">
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-success btn-sm" data-id="{{ seq.id }}" onclick="playSequenceFromBtn(this)">
+                                <i class="fas fa-play me-1"></i> Play Now
+                            </button>
+                            <button class="btn btn-outline-info btn-sm"
+                                    data-id="{{ seq.id }}"
+                                    data-name="{{ seq.name|e }}"
+                                    data-date="{{ seq.schedule_date or '' }}"
+                                    data-time="{{ seq.schedule_time or '' }}"
+                                    data-repeat="{{ seq.repeat_type or 'Once' }}"
+                                    data-scheduled="{{ 'true' if seq.status == 'Scheduled' else 'false' }}"
+                                    onclick="openScheduleModalFromBtn(this)">
+                                <i class="far fa-calendar-alt me-1"></i> {{ 'Edit Schedule' if seq.status == 'Scheduled' else 'Schedule' }}
+                            </button>
+                            {% if seq.status == 'Scheduled' %}
+                            <form method="POST" action="{{ url_for('sequences.cancel_schedule', id=seq.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-warning btn-sm" title="Cancel Schedule">
+                                    <i class="fas fa-times me-1"></i> Cancel
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <div class="d-flex flex-wrap gap-1">
+                            <button class="btn btn-outline-info btn-sm"
+                                    data-seq-json="{{ seq.to_dict()|tojson|forceescape }}"
+                                    onclick="inspectSequenceFromBtn(this)"
+                                    title="Inspect Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-secondary btn-sm"
+                                    data-seq-json="{{ seq.to_dict()|tojson|forceescape }}"
+                                    onclick="editSequenceFromBtn(this)"
+                                    title="Edit Sequence">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <form method="POST" action="{{ url_for('sequences.duplicate', id=seq.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-secondary btn-sm" title="Duplicate">
+                                    <i class="fas fa-copy"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('sequences.archive', id=seq.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm" title="{{ 'Unarchive' if seq.status == 'Archived' else 'Archive' }}">
+                                    <i class="fas {{ 'fa-box-open' if seq.status == 'Archived' else 'fa-archive' }}"></i>
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ url_for('sequences.delete', id=seq.id) }}" class="d-inline" onsubmit="return confirm('Delete this sequence?')">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center text-secondary py-5">
+                <i class="fas fa-layer-group fa-3x mb-3 opacity-25"></i>
+                <h6>No Announcement Sequences Found</h6>
+                <p class="small">Use the Sequence Builder on the left or click <strong>Preset: Flag Ceremony</strong> to create one.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+
+<!-- Modal: Add TTS Item -->
+<div class="modal fade" id="addTtsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-custom">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="fas fa-comment-dots text-primary me-2"></i> Add Text-to-Speech Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Announcement Text *</label>
+                    <textarea id="modal-tts-text" class="form-control form-control-custom" rows="4" placeholder="Type message to speak..."></textarea>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-7">
+                        <label class="form-label small text-secondary">Voice Model</label>
+                        <select id="modal-tts-voice" class="form-select form-select-custom">
+                            <option value="">Automatic (Best)</option>
+                            {% for v in voices %}
+                            <option value="{{ v.id }}">{{ v.display_name }} ({{ v.gender }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small text-secondary">Voice Gender</label>
+                        <select id="modal-tts-gender" class="form-select form-select-custom">
+                            <option value="Neutral">Neutral</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small text-secondary">Speech Speed</label>
+                        <input type="number" id="modal-tts-rate" class="form-control form-control-custom" step="0.1" min="0.5" max="2.0" value="1.0">
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small text-secondary">Delay After (seconds)</label>
+                        <input type="number" id="modal-tts-delay" class="form-control form-control-custom" min="0" max="60" value="0">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" onclick="addTtsItemFromModal()">Add Item</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Add Audio File Item -->
+<div class="modal fade" id="addAudioModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-custom">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title"><i class="fas fa-music text-success me-2"></i> Add Audio File Item</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Select Audio File from Library *</label>
+                    <select id="modal-audio-file" class="form-select form-select-custom">
+                        <option value="">-- Choose File --</option>
+                        {% for f in audio_files %}
+                        <option value="{{ f.filename }}">{{ f.title }} ({{ '%.1f'|format(f.duration or 0) }}s)</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Delay After Item (seconds)</label>
+                    <input type="number" id="modal-audio-delay" class="form-control form-control-custom" min="0" max="60" value="0">
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-success" onclick="addAudioItemFromModal()">Add Item</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Schedule Sequence -->
+<div class="modal fade" id="scheduleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content modal-content-custom">
+            <form id="schedule-form" method="POST" action="">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header border-secondary">
+                    <h5 class="modal-title"><i class="far fa-calendar-alt text-info me-2"></i> Schedule Sequence</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="fw-bold mb-3 fs-6" id="modal-sched-seq-title">Sequence Title</div>
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Repeat Schedule</label>
+                        <select name="repeat_type" id="modal-sched-repeat" class="form-select form-select-custom" onchange="toggleScheduleFields('modal-sched')">
+                            <option value="Once">Once (Specific Date)</option>
+                            <option value="Daily">Daily (Every Day)</option>
+                            <option value="Weekly">Weekly (Day of Week)</option>
+                            <option value="Monthly">Monthly (Day of Month)</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="modal-sched-date-wrapper">
+                        <label class="form-label small text-secondary">Schedule Date</label>
+                        <input type="date" name="schedule_date_once" id="modal-sched-date" class="form-control form-control-custom">
+                    </div>
+
+                    <div class="mb-3 d-none" id="modal-sched-weekday-wrapper">
+                        <label class="form-label small text-secondary">Day of Week</label>
+                        <select name="schedule_date_weekly" id="modal-sched-weekday" class="form-select form-select-custom">
+                            {% for day in weekdays %}
+                            <option value="{{ day }}">{{ day }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Schedule Time (24h) *</label>
+                        <input type="time" name="schedule_time" id="modal-sched-time" class="form-control form-control-custom" required>
+                    </div>
+
+                    <input type="hidden" name="schedule_date" id="modal-sched-final-date" value="">
+                </div>
+                <div class="modal-footer border-secondary justify-content-between">
+                    <div id="modal-cancel-sched-container">
+                        <button type="submit" class="btn btn-outline-danger btn-sm" id="modal-cancel-sched-btn" formaction="" formnovalidate>
+                            <i class="fas fa-times me-1"></i> Cancel Schedule
+                        </button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-info" onclick="prepareScheduleSubmit('modal-sched')">Save Schedule</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Inspect Sequence Details -->
+<div class="modal fade" id="viewSequenceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content modal-content-custom">
+            <div class="modal-header border-secondary">
+                <div class="d-flex align-items-center gap-2">
+                    <h5 class="modal-title m-0" id="inspect-seq-title"><i class="fas fa-layer-group text-primary me-2"></i> Sequence Details</h5>
+                    <span class="badge bg-primary ms-2" id="inspect-seq-status">Draft</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-25">
+                            <span class="text-secondary small d-block">Items Count</span>
+                            <strong class="fs-6" id="inspect-seq-items-count">0 items</strong>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-25">
+                            <span class="text-secondary small d-block">Est. Duration</span>
+                            <strong class="fs-6" id="inspect-seq-duration">0s</strong>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-25">
+                            <span class="text-secondary small d-block">Schedule Summary</span>
+                            <strong class="fs-6 text-info" id="inspect-seq-schedule">None</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <h6 class="text-secondary mb-2"><i class="fas fa-list-ol me-1"></i> Sequence Steps & Timeline</h6>
+                <div id="inspect-seq-items-list" class="list-group rounded border border-secondary border-opacity-25">
+                    <!-- Dynamic sequence steps timeline -->
+                </div>
+            </div>
+            <div class="modal-footer border-secondary justify-content-between">
+                <button type="button" class="btn btn-success btn-sm" id="inspect-play-btn" onclick="playSequenceFromInspect()">
+                    <i class="fas fa-play me-1"></i> Play Sequence Now
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let sequenceItems = [];
+
+function renderItemsList() {
+    const listEl = document.getElementById('sequence-items-list');
+    const emptyMsg = document.getElementById('empty-items-msg');
+    
+    if (sequenceItems.length === 0) {
+        listEl.innerHTML = '';
+        listEl.appendChild(emptyMsg);
+        document.getElementById('seq-total-duration').innerText = 'Est. Duration: 0s';
+        document.getElementById('items_json').value = '[]';
+        return;
+    }
+
+    let html = '';
+    let totalDur = 0;
+
+    sequenceItems.forEach((item, index) => {
+        const isTts = (item.item_type === 'Text-to-Speech' || item.item_type === 'TTS');
+        const dur = parseFloat(item.duration || 0);
+        const delay = parseInt(item.delay_after || 0);
+        totalDur += (dur + delay);
+
+        html += `
+        <div class="d-flex align-items-center justify-content-between p-2 rounded border border-secondary border-opacity-25 seq-item-card" draggable="true" ondragstart="dragStart(event, ${index})" ondragover="dragOver(event)" ondrop="dropItem(event, ${index})">
+            <div class="d-flex align-items-center gap-2 text-truncate" style="max-width: 70%;">
+                <i class="fas fa-grip-vertical text-secondary cursor-move"></i>
+                <span class="badge bg-secondary font-monospace">${index + 1}</span>
+                ${isTts ? 
+                    `<span class="badge bg-primary">TTS</span> <span class="text-truncate ms-1">${escapeHtml(item.tts_text || '')}</span>` : 
+                    `<span class="badge bg-success">AUDIO</span> <span class="text-truncate ms-1">${escapeHtml(item.audio_file || '')}</span>`
+                }
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="input-group input-group-sm" style="width: 110px;">
+                    <span class="input-group-text bg-transparent text-secondary border-secondary px-1 small">+</span>
+                    <input type="number" class="form-control form-control-custom text-center px-1" min="0" max="60" value="${delay}" onchange="updateItemDelay(${index}, this.value)" title="Delay after item (seconds)">
+                    <span class="input-group-text bg-transparent text-secondary border-secondary px-1 small">s</span>
+                </div>
+                <button type="button" class="btn btn-outline-info btn-sm" onclick="previewItem(${index})" title="Preview Item"><i class="fas fa-headphones"></i></button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="duplicateItem(${index})" title="Duplicate"><i class="fas fa-copy"></i></button>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="removeItem(${index})" title="Delete"><i class="fas fa-trash"></i></button>
+            </div>
+        </div>`;
+    });
+
+    listEl.innerHTML = html;
+    document.getElementById('seq-total-duration').innerText = `Est. Duration: ${Math.round(totalDur)}s`;
+    document.getElementById('items_json').value = JSON.stringify(sequenceItems);
+}
+
+function escapeHtml(text) {
+    return text.replace(/[&<>"']/g, function(m) {
+        return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'}[m];
+    });
+}
+
+function addTtsItemFromModal() {
+    const text = document.getElementById('modal-tts-text').value.trim();
+    if (!text) { alert('Please enter announcement text.'); return; }
+    
+    const item = {
+        item_type: 'Text-to-Speech',
+        tts_text: text,
+        tts_voice_model: document.getElementById('modal-tts-voice').value,
+        tts_gender: document.getElementById('modal-tts-gender').value,
+        tts_speech_rate: parseFloat(document.getElementById('modal-tts-rate').value || 1.0),
+        tts_volume: intVal(document.getElementById('modal-tts-delay').value, 100),
+        delay_after: intVal(document.getElementById('modal-tts-delay').value, 0),
+        duration: Math.round(text.length / 15.0)
+    };
+
+    sequenceItems.push(item);
+    renderItemsList();
+    document.getElementById('modal-tts-text').value = '';
+    bootstrap.Modal.getInstance(document.getElementById('addTtsModal')).hide();
+}
+
+function addAudioItemFromModal() {
+    const file = document.getElementById('modal-audio-file').value;
+    if (!file) { alert('Please select an audio file.'); return; }
+
+    const item = {
+        item_type: 'Audio File',
+        audio_file: file,
+        delay_after: intVal(document.getElementById('modal-audio-delay').value, 0),
+        duration: 10.0
+    };
+
+    sequenceItems.push(item);
+    renderItemsList();
+    bootstrap.Modal.getInstance(document.getElementById('addAudioModal')).hide();
+}
+
+function updateItemDelay(index, val) {
+    if (sequenceItems[index]) {
+        sequenceItems[index].delay_after = intVal(val, 0);
+        renderItemsList();
+    }
+}
+
+function duplicateItem(index) {
+    if (sequenceItems[index]) {
+        const copy = JSON.parse(JSON.stringify(sequenceItems[index]));
+        sequenceItems.splice(index + 1, 0, copy);
+        renderItemsList();
+    }
+}
+
+function removeItem(index) {
+    sequenceItems.splice(index, 1);
+    renderItemsList();
+}
+
+function intVal(v, def=0) {
+    const parsed = parseInt(v);
+    return isNaN(parsed) ? def : parsed;
+}
+
+// Drag and drop reordering
+let draggedIdx = null;
+function dragStart(e, index) { draggedIdx = index; }
+function dragOver(e) { e.preventDefault(); }
+function dropItem(e, dropIdx) {
+    e.preventDefault();
+    if (draggedIdx !== null && draggedIdx !== dropIdx) {
+        const moved = sequenceItems.splice(draggedIdx, 1)[0];
+        sequenceItems.splice(dropIdx, 0, moved);
+        renderItemsList();
+    }
+    draggedIdx = null;
+}
+
+// Flag Ceremony Preset
+function loadFlagCeremonyPreset() {
+    document.getElementById('seq-name').value = "Monday Flag Ceremony";
+    sequenceItems = [
+        {
+            item_type: 'Text-to-Speech',
+            tts_text: "Good morning, students, faculty members, staff, and guests. Please proceed to the designated area for today's flag ceremony.",
+            tts_gender: 'Female',
+            delay_after: 2,
+            duration: 8.0
+        },
+        {
+            item_type: 'Audio File',
+            audio_file: "philippine_national_anthem.mp3",
+            delay_after: 2,
+            duration: 95.0
+        },
+        {
+            item_type: 'Audio File',
+            audio_file: "school_hymn.mp3",
+            delay_after: 2,
+            duration: 120.0
+        },
+        {
+            item_type: 'Audio File',
+            audio_file: "school_march.mp3",
+            delay_after: 2,
+            duration: 110.0
+        },
+        {
+            item_type: 'Text-to-Speech',
+            tts_text: "Thank you. You may now proceed to your respective classrooms. Have a productive day.",
+            tts_gender: 'Female',
+            delay_after: 0,
+            duration: 6.0
+        }
+    ];
+    renderItemsList();
+}
+
+function editSequence(seq) {
+    document.getElementById('builder-mode-title').innerText = "Edit Sequence: " + seq.name;
+    document.getElementById('seq-form-id').value = seq.id;
+    document.getElementById('seq-name').value = seq.name;
+    document.getElementById('sequence-form').action = "/sequences/edit/" + seq.id;
+    document.getElementById('seq-save-btn').innerHTML = '<i class="fas fa-save me-1"></i> Update Sequence';
+    document.getElementById('seq-cancel-edit-btn').classList.remove('d-none');
+
+    sequenceItems = seq.items || [];
+    renderItemsList();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetBuilderForm() {
+    document.getElementById('builder-mode-title').innerText = "New Sequence Builder";
+    document.getElementById('seq-form-id').value = "";
+    document.getElementById('seq-name').value = "";
+    document.getElementById('sequence-form').action = "{{ url_for('sequences.create') }}";
+    document.getElementById('seq-save-btn').innerHTML = '<i class="fas fa-save me-1"></i> Save Sequence';
+    document.getElementById('seq-cancel-edit-btn').classList.add('d-none');
+
+    sequenceItems = [];
+    renderItemsList();
+}
+
+// Execution controls
+function playSequence(id) {
+    fetch('/api/sequences/play/' + id, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (!data.success) { alert(data.message); }
+        pollSequenceStatus();
+    });
+}
+
+function pauseSequence() {
+    fetch('/api/sequences/pause', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }
+    }).then(r => r.json()).then(pollSequenceStatus);
+}
+
+function resumeSequence() {
+    fetch('/api/sequences/resume', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }
+    }).then(r => r.json()).then(pollSequenceStatus);
+}
+
+function stopSequence() {
+    fetch('/api/sequences/stop', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }
+    }).then(r => r.json()).then(pollSequenceStatus);
+}
+
+function skipSequenceItem() {
+    fetch('/api/sequences/skip', {
+        method: 'POST',
+        headers: { 'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content }
+    }).then(r => r.json()).then(pollSequenceStatus);
+}
+
+function previewItem(index) {
+    const item = sequenceItems[index];
+    if (!item) return;
+
+    fetch('/api/sequences/preview_item', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content
+        },
+        body: JSON.stringify(item)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success && data.audio_url) {
+            const a = new Audio(data.audio_url);
+            a.play();
+        } else {
+            alert(data.message || 'Unable to preview item.');
+        }
+    });
+}
+
+function previewEntireSequence() {
+    if (sequenceItems.length === 0) { alert('Add items to sequence first.'); return; }
+    alert('Previewing first sequence item...');
+    previewItem(0);
+}
+
+function playSequenceFromBtn(btn) {
+    const id = btn.getAttribute('data-id');
+    if (id) playSequence(id);
+}
+
+function editSequenceFromBtn(btn) {
+    try {
+        const seq = JSON.parse(btn.getAttribute('data-seq-json'));
+        editSequence(seq);
+    } catch (e) {
+        console.error("Error parsing sequence data:", e);
+    }
+}
+
+function openScheduleModalFromBtn(btn) {
+    openScheduleModal(
+        btn.getAttribute('data-id'),
+        btn.getAttribute('data-name'),
+        btn.getAttribute('data-date'),
+        btn.getAttribute('data-time'),
+        btn.getAttribute('data-repeat'),
+        btn.getAttribute('data-scheduled') === 'true'
+    );
+}
+
+function openScheduleModal(id, name, date, time, repeat, isScheduled) {
+    document.getElementById('modal-sched-seq-title').innerText = name;
+    document.getElementById('schedule-form').action = '/sequences/schedule/' + id;
+    document.getElementById('modal-sched-repeat').value = repeat || 'Once';
+    document.getElementById('modal-sched-time').value = time || '';
+
+    const cancelBtn = document.getElementById('modal-cancel-sched-btn');
+    if (isScheduled) {
+        cancelBtn.classList.remove('d-none');
+        cancelBtn.formAction = '/sequences/schedule/' + id + '/cancel';
+    } else {
+        cancelBtn.classList.add('d-none');
+    }
+
+    if (repeat === 'Weekly') {
+        document.getElementById('modal-sched-weekday').value = date || 'Monday';
+    } else {
+        document.getElementById('modal-sched-date').value = date || '';
+    }
+
+    toggleScheduleFields('modal-sched');
+    new bootstrap.Modal(document.getElementById('scheduleModal')).show();
+}
+
+function toggleInlineSchedule() {
+    const chk = document.getElementById('seq-schedule-now');
+    const fields = document.getElementById('inline-schedule-fields');
+    if (chk.checked) {
+        fields.classList.remove('d-none');
+    } else {
+        fields.classList.add('d-none');
+    }
+}
+
+function toggleScheduleFields(prefix) {
+    const repeat = document.getElementById(prefix + '-repeat').value;
+    const dateWrap = document.getElementById(prefix + '-date-wrapper');
+    const weekWrap = document.getElementById(prefix + '-weekday-wrapper');
+    const monthWrap = null;
+
+    dateWrap.classList.add('d-none');
+    weekWrap.classList.add('d-none');
+    monthWrap.classList.add('d-none');
+
+    if (repeat === 'Weekly') {
+        weekWrap.classList.remove('d-none');
+    // 'Monthly' not supported — no wrapper needed
+    } else if (repeat === 'Once') {
+        dateWrap.classList.remove('d-none');
+    }
+    // 'Daily' requires no date wrapper
+}
+
+function prepareScheduleSubmit(prefix) {
+    const repeat = document.getElementById(prefix + '-repeat').value;
+    const finalInput = document.getElementById(prefix + '-final-date');
+
+    if (repeat === 'Weekly') {
+        finalInput.value = document.getElementById(prefix + '-weekday').value;
+    } else if (repeat === 'Once') {
+        finalInput.value = document.getElementById(prefix + '-date').value;
+    } else {
+        finalInput.value = '';
+    }
+}
+
+function pollSequenceStatus() {
+    fetch('/api/sequences/status')
+    .then(r => r.json())
+    .then(data => {
+        if (data.success && data.status) {
+            const st = data.status;
+            const banner = document.getElementById('sequence-active-banner');
+            if (st.is_running) {
+                banner.classList.remove('d-none');
+                banner.classList.add('d-flex');
+                document.getElementById('seq-active-title').innerText = "Playing: " + (st.current_sequence_name || "Sequence");
+                document.getElementById('seq-active-label').innerText = st.current_item_label || "";
+
+                if (st.is_paused) {
+                    document.getElementById('seq-btn-pause').classList.add('d-none');
+                    document.getElementById('seq-btn-resume').classList.remove('d-none');
+                } else {
+                    document.getElementById('seq-btn-pause').classList.remove('d-none');
+                    document.getElementById('seq-btn-resume').classList.add('d-none');
+                }
+            } else {
+                banner.classList.add('d-none');
+                banner.classList.remove('d-flex');
+            }
+        }
+    });
+}
+
+setInterval(pollSequenceStatus, 3000);
+pollSequenceStatus();
+
+let allExpanded = false;
+function toggleAllSequenceItems() {
+    allExpanded = !allExpanded;
+    const btn = document.getElementById('btn-toggle-all-items');
+    const collapses = document.querySelectorAll('.collapse[id^="seq-items-"]');
+    collapses.forEach(el => {
+        const bsCollapse = bootstrap.Collapse.getOrCreateInstance(el, { toggle: false });
+        if (allExpanded) bsCollapse.show(); else bsCollapse.hide();
+    });
+    if (btn) {
+        btn.innerHTML = allExpanded ? '<i class="fas fa-chevron-up me-1"></i> Collapse All' : '<i class="fas fa-chevron-down me-1"></i> Expand All';
+    }
+}
+
+let activeInspectSeqId = null;
+function inspectSequenceFromBtn(btn) {
+    const raw = btn.getAttribute('data-seq-json');
+    if (!raw) return;
+    try {
+        const seq = JSON.parse(raw);
+        activeInspectSeqId = seq.id;
+        document.getElementById('inspect-seq-title').innerHTML = `<i class="fas fa-layer-group text-primary me-2"></i> ${escapeHtml(seq.name)}`;
+        document.getElementById('inspect-seq-status').innerText = seq.status || 'Draft';
+        document.getElementById('inspect-seq-items-count').innerText = `${seq.item_count || (seq.items ? seq.items.length : 0)} items`;
+        document.getElementById('inspect-seq-duration').innerText = `${seq.total_duration || 0}s`;
+        document.getElementById('inspect-seq-schedule').innerText = seq.schedule_summary || 'None';
+
+        const listContainer = document.getElementById('inspect-seq-items-list');
+        if (!seq.items || seq.items.length === 0) {
+            listContainer.innerHTML = '<div class="p-3 text-center text-secondary">No items in this sequence.</div>';
+        } else {
+            let html = '';
+            seq.items.forEach((item, idx) => {
+                const isTts = (item.item_type === 'Text-to-Speech' || item.type === 'Text-to-Speech');
+                const title = isTts ? (item.tts_text || item.text) : (item.audio_file || item.file);
+                const voice = isTts ? (item.tts_voice_model || 'Default Voice') : 'Audio File';
+                const rate = isTts ? (item.tts_speech_rate || 1.0) : 1.0;
+                const vol = isTts ? (item.tts_volume || 100) : 100;
+                const delay = item.delay_after || 0;
+                const dur = item.duration || 0;
+
+                html += `
+                <div class="list-group-item bg-transparent text-light border-secondary border-opacity-25 p-3">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-secondary font-monospace">Step ${idx + 1}</span>
+                            <span class="badge ${isTts ? 'bg-primary' : 'bg-success'}">${isTts ? 'TTS' : 'Audio'}</span>
+                            <strong class="text-white">${escapeHtml(title)}</strong>
+                        </div>
+                        <span class="text-secondary small font-monospace"><i class="far fa-clock me-1"></i> ${dur}s</span>
+                    </div>
+                    <div class="small text-secondary ps-4 ms-2 border-start border-secondary border-opacity-50">
+                        ${isTts ? `Voice: <strong>${escapeHtml(voice)}</strong> &bull; Rate: ${rate}x &bull; Vol: ${vol}%` : `File: <strong>${escapeHtml(title)}</strong>`}
+                        ${delay > 0 ? `<span class="badge bg-warning text-dark ms-2">+${delay}s Delay Buffer</span>` : ''}
+                    </div>
+                </div>`;
+            });
+            listContainer.innerHTML = html;
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('viewSequenceModal'));
+        modal.show();
+    } catch (e) {
+        console.error('Error inspecting sequence:', e);
+    }
+}
+
+function playSequenceFromInspect() {
+    if (activeInspectSeqId) {
+        const btn = document.querySelector(`button[data-id="${activeInspectSeqId}"][onclick="playSequenceFromBtn(this)"]`);
+        if (btn) playSequenceFromBtn(btn);
+    }
+}
+</script>
+{% endblock %}

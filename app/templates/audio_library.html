@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}Audio Library{% endblock %}
+{% block header_title %}Audio File Manager{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <!-- Upload Box -->
+    <div class="col-12 col-xl-4">
+        <div class="card-custom">
+            <h6 class="m-0 font-weight-bold mb-3">
+                <i class="fas fa-cloud-upload-alt me-2 text-primary"></i> Upload Audio Track
+            </h6>
+
+            <form method="POST" action="{{ url_for('audio.upload') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Select Audio File (MP3, WAV, OGG)</label>
+                    <input type="file" name="audio_file" class="form-control form-control-custom" accept=".mp3,.wav,.ogg" required>
+                </div>
+                <button type="submit" class="btn btn-primary w-100 py-2">
+                    <i class="fas fa-upload me-1"></i> Upload File
+                </button>
+            </form>
+
+            <div class="mt-4 pt-3 border-top border-secondary border-opacity-10 small text-secondary">
+                <i class="fas fa-info-circle me-1 text-info"></i> Files will be stored locally on Raspberry Pi 5. Supported formats: <strong>MP3, WAV, OGG</strong>.
+            </div>
+        </div>
+    </div>
+
+    <!-- Uploaded Audio Files & Voice Recordings -->
+    <div class="col-12 col-xl-8">
+        <!-- Uploaded Audio Files Table -->
+        <div class="card-custom mb-4">
+            <h6 class="m-0 font-weight-bold mb-3">
+                <i class="fas fa-file-audio me-2 text-info"></i> Uploaded Audio Files
+            </h6>
+
+            {% if uploaded_files %}
+            <div class="table-responsive">
+                <table class="table table-custom align-middle">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 170px;">Filename</th>
+                            <th style="min-width: 80px;">Size</th>
+                            <th style="min-width: 90px;">Duration</th>
+                            <th style="min-width: 150px;">Preview</th>
+                            <th class="text-end text-nowrap" style="min-width: 70px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for f in uploaded_files %}
+                        <tr>
+                            <td data-label="Filename">
+                                <strong class="fw-bold text-break d-block" style="word-break: break-word;">{{ f.filename }}</strong>
+                            </td>
+                            <td data-label="Size" class="text-nowrap">{{ f.size_mb }} MB</td>
+                            <td data-label="Duration" class="text-nowrap">
+                                <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(f.duration or 0) }}s
+                            </td>
+                            <td data-label="Preview">
+                                <audio controls class="table-audio-preview" style="height: 32px; width: 100%; min-width: 130px; max-width: 160px;">
+                                    <source src="{{ url_for('audio.serve_file', folder='uploads', filename=f.filename) }}">
+                                </audio>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                {% if f.filename == 'ring_notification.mp3' %}
+                                <button type="button" class="btn btn-secondary btn-sm" disabled title="Default system notification sound cannot be deleted"><i class="fas fa-lock"></i></button>
+                                {% else %}
+                                <form method="POST" action="{{ url_for('audio.delete_file', folder='uploads', filename=f.filename) }}" class="d-inline" onsubmit="return confirm('Delete file {{ f.filename }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Delete file"><i class="fas fa-trash"></i></button>
+                                </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-muted small py-3">No uploaded audio files. Use the upload panel to add audio.</div>
+            {% endif %}
+        </div>
+
+        <!-- Voice Recordings Table -->
+        <div class="card-custom">
+            <h6 class="m-0 font-weight-bold mb-3">
+                <i class="fas fa-microphone me-2 text-danger"></i> Voice Recordings
+            </h6>
+
+            {% if recordings %}
+            <div class="table-responsive">
+                <table class="table table-custom align-middle">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 160px;">Filename</th>
+                            <th style="min-width: 85px;">Duration</th>
+                            <th style="min-width: 130px;">Recorded At</th>
+                            <th style="min-width: 130px;">Notes</th>
+                            <th style="min-width: 150px;">Preview</th>
+                            <th class="text-end text-nowrap" style="min-width: 70px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recordings %}
+                        <tr>
+                            <td data-label="Filename">
+                                <strong class="fw-bold text-break d-block" style="word-break: break-word;">{{ r.filename }}</strong>
+                            </td>
+                            <td data-label="Duration" class="text-nowrap">
+                                <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(r.duration or 0) }}s
+                            </td>
+                            <td data-label="Recorded At" class="text-nowrap small text-secondary">
+                                {{ r.recorded_at.strftime('%Y-%m-%d %H:%M') if r.recorded_at else '' }}
+                            </td>
+                            <td data-label="Notes">
+                                <div class="small text-secondary text-truncate" style="max-width: 160px;" title="{{ r.notes or '-' }}">
+                                    {{ r.notes or '-' }}
+                                </div>
+                            </td>
+                            <td data-label="Preview">
+                                <audio controls class="table-audio-preview" style="height: 32px; width: 100%; min-width: 130px; max-width: 160px;">
+                                    <source src="{{ url_for('audio.serve_file', folder='recordings', filename=r.filename) }}">
+                                </audio>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <form method="POST" action="{{ url_for('audio.delete_file', folder='recordings', filename=r.filename) }}" class="d-inline" onsubmit="return confirm('Delete recording {{ r.filename }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn btn-danger btn-sm" title="Delete recording"><i class="fas fa-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-muted small py-3">No voice recordings yet. Use the Microphone Studio to record one.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

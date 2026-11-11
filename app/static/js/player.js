@@ -1,0 +1,218 @@
+/* TRUMPA Global Audio Player Controller */
+document.addEventListener('DOMContentLoaded', function() {
+    const playBtn = document.getElementById('player-play-btn');
+    const stopBtn = document.getElementById('player-stop-btn');
+    const restartBtn = document.getElementById('player-restart-btn');
+    const titleEl = document.getElementById('player-track-title');
+    const statusBadge = document.getElementById('player-status-badge');
+    const currentTimeEl = document.getElementById('player-current-time');
+    const durationEl = document.getElementById('player-duration');
+    const seekBar = document.getElementById('player-seek-bar');
+    const volumeBar = document.getElementById('player-volume-bar');
+    const disc = document.getElementById('player-disc');
+
+    let isSeeking = false;
+
+    let lastShownTriggerId = null;
+
+    function dismissScheduledModal() {
+        const modalEl = document.getElementById('scheduledPlaybackModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            const bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+            if (bsModal) bsModal.hide();
+        }
+    }
+    window.dismissScheduledModal = dismissScheduledModal;
+
+    // Status polling loop
+    function updatePlayerState() {
+        if (isSeeking) return;
+
+        fetch('/api/player/status')
+            .then(res => res.json())
+            .then(data => {
+                if (titleEl) titleEl.innerText = data.current_title || 'No Track Playing';
+                if (currentTimeEl) currentTimeEl.innerText = formatTime(data.current_time || 0);
+                if (durationEl) durationEl.innerText = formatTime(data.duration || 0);
+
+                if (seekBar && data.duration > 0) {
+                    seekBar.max = Math.floor(data.duration);
+                    seekBar.value = Math.floor(data.current_time);
+                }
+
+                if (volumeBar && document.activeElement !== volumeBar) {
+                    volumeBar.value = data.volume;
+                }
+
+                // Scheduled Pop-up Trigger Check
+                if (data.is_scheduled_trigger && data.trigger_id && data.trigger_id !== lastShownTriggerId && data.status === 'playing') {
+                    lastShownTriggerId = data.trigger_id;
+                    const popupTitle = document.getElementById('popup-announcement-title');
+                    const popupBadge = document.getElementById('popup-category-badge');
+                    if (popupTitle) popupTitle.innerText = data.trigger_title || 'Scheduled Announcement';
+                    if (popupBadge) popupBadge.innerText = (data.trigger_category || 'AUTOMATED ANNOUNCEMENT').toUpperCase();
+
+                    const modalEl = document.getElementById('scheduledPlaybackModal');
+                    if (modalEl && typeof bootstrap !== 'undefined') {
+                        const bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);
+                        bsModal.show();
+                    }
+                } else if (data.status === 'stopped' && lastShownTriggerId) {
+                    dismissScheduledModal();
+                }
+
+                // Update UI state
+                if (data.status === 'playing') {
+                    if (playBtn) playBtn.innerHTML = '<i class="fas fa-pause"></i>';
+                    if (statusBadge) {
+                        statusBadge.className = 'badge-status badge-playing';
+                        statusBadge.innerText = 'PLAYING';
+                    }
+                    if (disc) disc.classList.add('spinning');
+                } else if (data.status === 'paused') {
+                    if (playBtn) playBtn.innerHTML = '<i class="fas fa-play"></i>';
+                    if (statusBadge) {
+                        statusBadge.className = 'badge-status badge-paused';
+                        statusBadge.innerText = 'PAUSED';
+                    }
+                    if (disc) disc.classList.remove('spinning');
+                } else {
+                    if (playBtn) playBtn.innerHTML = '<i class="fas fa-play"></i>';
+                    if (statusBadge) {
+                        statusBadge.className = 'badge-status badge-stopped';
+                        statusBadge.innerText = 'STOPPED';
+                    }
+                    if (disc) disc.classList.remove('spinning');
+                }
+            })
+            .catch(err => console.log('Player sync error:', err));
+    }
+
+    setInterval(updatePlayerState, 1000);
+    updatePlayerState();
+
+    // Event Listeners
+    if (playBtn) {
+        playBtn.addEventListener('click', function() {
+            fetch('/api/player/status')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'playing') {
+                        fetch('/api/player/pause', { method: 'POST' });
+                    } else if (data.status === 'paused') {
+                        fetch('/api/player/resume', { method: 'POST' });
+                    } else if (data.current_file) {
+                        fetch('/api/player/restart', { method: 'POST' });
+                    }
+                });
+        });
+    }
+
+    if (stopBtn) {
+        stopBtn.addEventListener('click', function() {
+            fetch('/api/player/stop', { method: 'POST' });
+        });
+    }
+
+    if (restartBtn) {
+        restartBtn.addEventListener('click', function() {
+            fetch('/api/player/restart', { method: 'POST' });
+        });
+    }
+
+    if (seekBar) {
+        seekBar.addEventListener('mousedown', () => isSeeking = true);
+        seekBar.addEventListener('touchstart', () => isSeeking = true);
+        seekBar.addEventListener('change', function() {
+            isSeeking = false;
+            fetch('/api/player/seek', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ position: parseFloat(this.value) })
+            });
+        });
+    }
+
+    if (volumeBar) {
+        volumeBar.addEventListener('input', function() {
+            fetch('/api/player/volume', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ volume: parseInt(this.value) })
+            });
+        });
+    }
+
+    // Event delegation for Play buttons (Announcement, Sequence, TTS)
+    document.addEventListener('click', function(e) {
+        const annBtn = e.target.closest('.btn-play-announcement');
+        if (annBtn) {
+            const annId = annBtn.getAttribute('data-ann-id');
+            const annTitle = annBtn.getAttribute('data-ann-title');
+            const annFile = annBtn.getAttribute('data-ann-file');
+            playAnnouncement(annId, annTitle, annFile);
+            return;
+        }
+
+        const seqBtn = e.target.closest('.btn-play-sequence');
+        if (seqBtn) {
+            const seqId = seqBtn.getAttribute('data-seq-id');
+            if (seqId) {
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                fetch('/api/sequences/play/' + seqId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfMeta ? csrfMeta.content : ''
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) alert('Sequence error: ' + data.message);
+                });
+            }
+            return;
+        }
+
+        const ttsBtn = e.target.closest('.btn-play-tts');
+        if (ttsBtn) {
+            const ttsId = ttsBtn.getAttribute('data-tts-id');
+            if (ttsId) {
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                fetch('/api/tts/play/' + ttsId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfMeta ? csrfMeta.content : ''
+                    }
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) alert('TTS error: ' + data.message);
+                });
+            }
+            return;
+        }
+    });
+
+    function formatTime(secs) {
+        const m = Math.floor(secs / 60);
+        const s = Math.floor(secs % 60);
+        return `${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+});
+
+// Global API play trigger from list views
+function playAnnouncement(id, title, audioFile) {
+    fetch('/api/player/play', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ announcement_id: id, audio_file: audioFile, title: title })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (!data.success) {
+            alert('Playback error: ' + data.message);
+        }
+    });
+}

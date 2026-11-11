@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}Audio Player{% endblock %}
+{% block header_title %}Audio Player & Playlist Manager{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-8">
+        <div class="card-custom text-center py-5">
+            <div class="player-disc mx-auto mb-4 {{ 'spinning' if player_status.status == 'playing' else '' }}" style="width: 100px; height: 100px; font-size: 3rem;">
+                <i class="fas fa-compact-disc"></i>
+            </div>
+
+            <h3 class="fw-bold mb-2">{{ player_status.current_title }}</h3>
+            <p class="text-secondary small mb-3">{{ player_status.current_file or 'No file loaded' }}</p>
+
+            <div class="mb-4">
+                {% if player_status.status == 'playing' %}
+                <span class="badge-status badge-playing" style="font-size: 0.9rem;">PLAYING</span>
+                {% elif player_status.status == 'paused' %}
+                <span class="badge-status badge-paused" style="font-size: 0.9rem;">PAUSED</span>
+                {% else %}
+                <span class="badge-status badge-stopped" style="font-size: 0.9rem;">STOPPED</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex align-items-center justify-content-center gap-3">
+                <button class="btn btn-secondary btn-lg" onclick="fetch('/api/player/restart', {method: 'POST'})"><i class="fas fa-redo me-1"></i> Restart</button>
+                <button class="btn btn-primary btn-lg px-4" onclick="document.getElementById('player-play-btn').click()"><i class="fas fa-play me-1"></i> Play / Pause</button>
+                <button class="btn btn-danger btn-lg" onclick="fetch('/api/player/stop', {method: 'POST'})"><i class="fas fa-stop me-1"></i> Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card-custom">
+            <h6 class="m-0 font-weight-bold mb-3">
+                <i class="fas fa-list me-2 text-info"></i> Queue Summary
+            </h6>
+
+            <div class="d-flex justify-content-between mb-3 text-secondary small">
+                <span>Queued Items:</span>
+                <strong class="text-white">{{ player_status.queue_count }}</strong>
+            </div>
+
+            <a href="{{ url_for('queue.index') }}" class="btn btn-outline-secondary w-100">View Queue Manager</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

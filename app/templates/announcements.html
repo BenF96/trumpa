@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+
+{% block title %}Announcements{% endblock %}
+{% block header_title %}Announcement Management{% endblock %}
+
+{% block content %}
+<div class="card-custom mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <!-- Search & Filter Form -->
+        <form method="GET" action="{{ url_for('announcements.index') }}" class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 flex-grow-1" style="max-width: 520px; min-width: 0;">
+            <input type="text" name="search" class="form-control form-control-custom flex-grow-1" placeholder="Search announcement title or description..." value="{{ search_query }}" style="min-width: 180px;">
+            <select name="category" class="form-select form-select-custom" style="min-width: 140px; max-width: 170px;" onchange="this.form.submit()">
+                <option value="All">All Categories</option>
+                {% for cat in categories %}
+                <option value="{{ cat }}" {{ 'selected' if selected_category == cat else '' }}>{{ cat }}</option>
+                {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-secondary" title="Search"><i class="fas fa-search"></i></button>
+        </form>
+
+        <button class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#createAnnouncementModal">
+            <i class="fas fa-plus me-1"></i> Create Announcement
+        </button>
+    </div>
+
+    <!-- Announcement Table -->
+    {% if announcements %}
+    <div class="table-responsive">
+        <table class="table table-custom align-middle">
+            <thead>
+                <tr>
+                    <th style="min-width: 180px;">Title</th>
+                    <th style="min-width: 110px;">Category</th>
+                    <th style="min-width: 160px;">Audio Track</th>
+                    <th style="min-width: 95px;">Duration</th>
+                    <th style="min-width: 110px;">Created</th>
+                    <th class="text-end text-nowrap" style="min-width: 150px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ann in announcements %}
+                <tr>
+                    <td data-label="Title">
+                        <strong class="fw-bold text-break d-block">{{ ann.title }}</strong>
+                        {% if ann.description %}
+                        <div class="small text-secondary text-truncate" style="max-width: 260px;" title="{{ ann.description }}">{{ ann.description }}</div>
+                        {% endif %}
+                    </td>
+                    <td data-label="Category" class="text-nowrap">
+                        <span class="badge bg-secondary">{{ ann.category }}</span>
+                    </td>
+                    <td data-label="Audio Track">
+                        <div class="text-truncate" style="max-width: 220px;" title="{{ ann.audio_file }}">
+                            <i class="fas fa-file-audio me-1 text-info"></i> {{ ann.audio_file }}
+                        </div>
+                    </td>
+                    <td data-label="Duration" class="text-nowrap">
+                        <i class="far fa-clock me-1 text-muted"></i> {{ '%.1f'|format(ann.duration or 0) }}s
+                    </td>
+                    <td data-label="Created" class="text-nowrap">
+                        {{ ann.created_at.strftime('%b %d, %Y') }}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-primary btn-sm me-1 btn-play-announcement" data-ann-id="{{ ann.id }}" data-ann-title="{{ ann.title }}" data-ann-file="{{ ann.audio_file }}" title="Play Announcement">
+                            <i class="fas fa-play"></i> Play
+                        </button>
+
+                        <button class="btn btn-secondary btn-sm me-1" data-bs-toggle="modal" data-bs-target="#editModal{{ ann.id }}" title="Edit">
+                            <i class="fas fa-edit"></i>
+                        </button>
+
+                        <form method="POST" action="{{ url_for('announcements.delete', id=ann.id) }}" class="d-inline" onsubmit="return confirm('Delete announcement {{ ann.title }}?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-danger btn-sm" title="Delete">
+                                <i class="fas fa-trash-alt"></i>
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-secondary">
+        <i class="fas fa-bullhorn fa-3x mb-3 opacity-50 d-block"></i>
+        <h5>No announcements found</h5>
+        <p class="small">Click "Create Announcement" to add your first public announcement.</p>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Per-Announcement Edit Modals -->
+{% for ann in announcements %}
+<div class="modal fade" id="editModal{{ ann.id }}" tabindex="-1" aria-labelledby="editModalLabel{{ ann.id }}" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content modal-content-custom">
+            <form method="POST" action="{{ url_for('announcements.edit', id=ann.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editModalLabel{{ ann.id }}"><i class="fas fa-edit me-2"></i> Edit Announcement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Announcement Title</label>
+                        <input type="text" name="title" class="form-control form-control-custom" value="{{ ann.title }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Category</label>
+                        <select name="category" class="form-select form-select-custom">
+                            {% for cat in categories %}
+                            <option value="{{ cat }}" {{ 'selected' if ann.category == cat else '' }}>{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Assign Audio File</label>
+                        <select name="audio_file" class="form-select form-select-custom">
+                            {% for audio in audio_files %}
+                            <option value="{{ audio.name }}" {{ 'selected' if ann.audio_file == audio.name else '' }}>{{ audio.name }} ({{ audio.type }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Description</label>
+                        <textarea name="description" class="form-control form-control-custom" rows="3">{{ ann.description }}</textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Create Announcement Modal -->
+<div class="modal fade" id="createAnnouncementModal" tabindex="-1" aria-labelledby="createAnnouncementModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content modal-content-custom">
+            <form method="POST" action="{{ url_for('announcements.create') }}" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createAnnouncementModalLabel"><i class="fas fa-plus-circle me-2 text-primary"></i> Create Announcement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Title *</label>
+                        <input type="text" name="title" class="form-control form-control-custom" placeholder="e.g. Daily Opening Bell" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Category</label>
+                        <select name="category" class="form-select form-select-custom">
+                            {% for cat in categories %}
+                            <option value="{{ cat }}">{{ cat }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Select Audio File from Library</label>
+                        <select name="audio_file" class="form-select form-select-custom">
+                            <option value="">-- Choose Existing Audio --</option>
+                            {% for audio in audio_files %}
+                            <option value="{{ audio.name }}">{{ audio.name }} ({{ audio.type }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">OR Upload New Audio File (MP3, WAV, OGG)</label>
+                        <input type="file" name="new_audio_file" class="form-control form-control-custom" accept=".mp3,.wav,.ogg">
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Description / Speech Transcript</label>
+                        <textarea name="description" class="form-control form-control-custom" rows="3" placeholder="Optional details or message transcript..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Announcement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

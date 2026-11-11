@@ -1,0 +1,421 @@
+from datetime import datetime
+from flask_sqlalchemy import SQLAlchemy
+from flask_login import UserMixin
+from werkzeug.security import generate_password_hash, check_password_hash
+
+db = SQLAlchemy()
+
+class User(UserMixin, db.Model):
+    __tablename__ = 'users'
+
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(64), unique=True, nullable=False, index=True)
+    password_hash = db.Column(db.String(256), nullable=False)
+    role = db.Column(db.String(32), default='Admin', nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+    def __init__(self, username=None, role='Admin', **kwargs):
+        super().__init__(**kwargs)
+        if username:
+            self.username = username
+        self.role = role
+
+    def set_password(self, password):
+        self.password_hash = generate_password_hash(password)
+
+    def check_password(self, password):
+        return check_password_hash(self.password_hash, password)
+
+    def __repr__(self):
+        return f'<User {self.username}>'
+
+
+class Announcement(db.Model):
+    __tablename__ = 'announcements'
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(128), nullable=False)
+    description = db.Column(db.Text, nullable=True)
+    audio_file = db.Column(db.String(256), nullable=False)
+    duration = db.Column(db.Float, default=0.0)
+    category = db.Column(db.String(64), default='General', nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+
+    schedules = db.relationship('Schedule', backref='announcement', cascade='all, delete-orphan', lazy=True)
+
+    def __init__(self, title=None, description=None, audio_file=None, duration=0.0, category='General', **kwargs):
+        super().__init__(**kwargs)
+        self.title = title
+        self.description = description
+        self.audio_file = audio_file
+        self.duration = duration
+        self.category = category
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'title': self.title,
+            'description': self.description,
+            'audio_file': self.audio_file,
+            'duration': round(self.duration, 1),
+            'category': self.category,
+            'created_at': self.created_at.strftime('%Y-%m-%d %H:%M:%S') if self.created_at else '',
+            'updated_at': self.updated_at.strftime('%Y-%m-%d %H:%M:%S') if self.updated_at else ''
+        }
+
+
+class Recording(db.Model):
+    __tablename__ = 'recordings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(256), nullable=False)
+    duration = db.Column(db.Float, default=0.0)
+    recorded_at = db.Column(db.DateTime, default=datetime.now)
+    notes = db.Column(db.Text, nullable=True)
+
+    def __init__(self, filename=None, duration=0.0, notes=None, **kwargs):
+        super().__init__(**kwargs)
+        self.filename = filename
+        self.duration = duration
+        self.notes = notes
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'filename': self.filename,
+            'duration': round(self.duration, 1) if self.duration is not None else 0.0,
+            'recorded_at': self.recorded_at.strftime('%Y-%m-%d %H:%M') if self.recorded_at else '',
+            'notes': self.notes or ''
+        }
+
+
+class Schedule(db.Model):
+    __tablename__ = 'schedules'
+
+    id = db.Column(db.Integer, primary_key=True)
+    announcement_id = db.Column(db.Integer, db.ForeignKey('announcements.id'), nullable=False)
+    schedule_date = db.Column(db.String(10), nullable=True)
+    schedule_time = db.Column(db.String(8), nullable=False)
+    repeat_type = db.Column(db.String(32), default='Once', nullable=False)
+    enabled = db.Column(db.Boolean, default=True, nullable=False, index=True)
+    last_played = db.Column(db.DateTime, nullable=True)
+
+    def __init__(self, announcement_id=None, schedule_date=None, schedule_time=None, repeat_type='Once', enabled=True, last_played=None, **kwargs):
+        super().__init__(**kwargs)
+        self.announcement_id = announcement_id
+        self.schedule_date = schedule_date
+        self.schedule_time = schedule_time
+        self.repeat_type = repeat_type
+        self.enabled = enabled
+        self.last_played = last_played
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'announcement_id': self.announcement_id,
+            'announcement_title': self.announcement.title if self.announcement else 'Unknown',
+            'announcement_category': self.announcement.category if self.announcement else 'General',
+            'audio_file': self.announcement.audio_file if self.announcement else '',
+            'schedule_date': self.schedule_date or '',
+            'schedule_time': self.schedule_time,
+            'repeat_type': self.repeat_type,
+            'enabled': self.enabled,
+            'last_played': self.last_played.strftime('%Y-%m-%d %H:%M:%S') if self.last_played else 'Never'
+        }
+
+
+class TTSAnnouncement(db.Model):
+    """
+    An announcement authored as text and rendered to a WAV file by the offline
+    TTS engine. Schedule fields live on the row itself so a generated
+    announcement can be scheduled without first being added to the playlist.
+    """
+    __tablename__ = 'tts_announcements'
+
+    STATUS_DRAFT = 'Draft'
+    STATUS_GENERATED = 'Generated'
+    STATUS_SCHEDULED = 'Scheduled'
+    STATUS_ARCHIVED = 'Archived'
+
+    REPEAT_TYPES = ('Once', 'Daily', 'Weekly', 'Monthly')
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(128), nullable=False, index=True)
+    announcement_text = db.Column(db.Text, nullable=False)
+    voice_model = db.Column(db.String(128), nullable=True)
+    gender = db.Column(db.String(16), default='Neutral')
+    speech_rate = db.Column(db.Float, default=1.0)
+    volume = db.Column(db.Integer, default=100)
+    audio_filename = db.Column(db.String(256), nullable=True)
+    audio_path = db.Column(db.String(512), nullable=True)
+    duration = db.Column(db.Float, default=0.0)
+    schedule_date = db.Column(db.String(10), nullable=True)
+    schedule_time = db.Column(db.String(8), nullable=True)
+    repeat_type = db.Column(db.String(32), nullable=True)
+    status = db.Column(db.String(32), default=STATUS_DRAFT, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+
+    # Links the generated audio into the existing announcement playlist.
+    linked_announcement_id = db.Column(db.Integer, db.ForeignKey('announcements.id'), nullable=True)
+    # Guards the scheduler against re-triggering within the same minute.
+    last_played = db.Column(db.DateTime, nullable=True)
+
+    linked_announcement = db.relationship('Announcement', foreign_keys=[linked_announcement_id])
+
+    def __init__(self, title=None, announcement_text=None, voice_model=None, gender='Neutral',
+                 speech_rate=1.0, volume=100, audio_filename=None, audio_path=None, duration=0.0,
+                 schedule_date=None, schedule_time=None, repeat_type=None, status=STATUS_DRAFT,
+                 linked_announcement_id=None, **kwargs):
+        super().__init__(**kwargs)
+        self.title = title
+        self.announcement_text = announcement_text
+        self.voice_model = voice_model
+        self.gender = gender
+        self.speech_rate = speech_rate
+        self.volume = volume
+        self.audio_filename = audio_filename
+        self.audio_path = audio_path
+        self.duration = duration
+        self.schedule_date = schedule_date
+        self.schedule_time = schedule_time
+        self.repeat_type = repeat_type
+        self.status = status
+        self.linked_announcement_id = linked_announcement_id
+
+    @property
+    def has_audio(self):
+        return bool(self.audio_filename)
+
+    @property
+    def is_scheduled(self):
+        return bool(self.schedule_time) and self.status == self.STATUS_SCHEDULED
+
+    @property
+    def schedule_summary(self):
+        if not self.is_scheduled:
+            return 'Not scheduled'
+        if self.repeat_type == 'Daily':
+            return f'Daily at {self.schedule_time}'
+        if self.repeat_type == 'Weekly':
+            return f'Every {self.schedule_date or "Monday"} at {self.schedule_time}'
+        if self.repeat_type == 'Monthly':
+            return f'Day {self.schedule_date or "1"} monthly at {self.schedule_time}'
+        return f'Once on {self.schedule_date or "today"} at {self.schedule_time}'
+
+    @property
+    def text_preview(self):
+        text = self.announcement_text or ''
+        return text if len(text) <= 120 else text[:117].rstrip() + '...'
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'title': self.title,
+            'announcement_text': self.announcement_text,
+            'voice_model': self.voice_model,
+            'gender': self.gender,
+            'speech_rate': round(self.speech_rate or 1.0, 2),
+            'volume': self.volume,
+            'audio_filename': self.audio_filename,
+            'audio_path': self.audio_path,
+            'duration': round(self.duration or 0.0, 1),
+            'schedule_date': self.schedule_date or '',
+            'schedule_time': self.schedule_time or '',
+            'repeat_type': self.repeat_type or '',
+            'schedule_summary': self.schedule_summary,
+            'status': self.status,
+            'linked_announcement_id': self.linked_announcement_id,
+            'last_played': self.last_played.strftime('%Y-%m-%d %H:%M:%S') if self.last_played else 'Never',
+            'created_at': self.created_at.strftime('%Y-%m-%d %H:%M:%S') if self.created_at else '',
+            'updated_at': self.updated_at.strftime('%Y-%m-%d %H:%M:%S') if self.updated_at else ''
+        }
+
+
+class Log(db.Model):
+    __tablename__ = 'logs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    event_type = db.Column(db.String(32), nullable=False, index=True)
+    description = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
+
+    def __init__(self, event_type=None, description=None, **kwargs):
+        super().__init__(**kwargs)
+        self.event_type = event_type
+        self.description = description
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'event_type': self.event_type,
+            'description': self.description,
+            'created_at': self.created_at.strftime('%Y-%m-%d %H:%M:%S')
+        }
+
+
+class Setting(db.Model):
+    __tablename__ = 'settings'
+
+    id = db.Column(db.Integer, primary_key=True)
+    setting_name = db.Column(db.String(64), unique=True, nullable=False)
+    setting_value = db.Column(db.Text, nullable=True)
+
+    def __init__(self, setting_name=None, setting_value=None, **kwargs):
+        super().__init__(**kwargs)
+        self.setting_name = setting_name
+        self.setting_value = setting_value
+
+    @classmethod
+    def get_val(cls, key, default=None):
+        setting = cls.query.filter_by(setting_name=key).first()
+        return setting.setting_value if setting else default
+
+    @classmethod
+    def set_val(cls, key, value):
+        setting = cls.query.filter_by(setting_name=key).first()
+        if setting:
+            setting.setting_value = str(value)
+        else:
+            setting = cls(setting_name=key, setting_value=str(value))
+            db.session.add(setting)
+
+
+class AnnouncementSequence(db.Model):
+    """
+    Combines multiple Text-to-Speech messages and audio files into a continuous ordered announcement.
+    """
+    __tablename__ = 'announcement_sequences'
+
+    STATUS_DRAFT = 'Draft'
+    STATUS_SCHEDULED = 'Scheduled'
+    STATUS_ARCHIVED = 'Archived'
+
+    REPEAT_TYPES = ('None', 'Once', 'Daily', 'Weekly', 'Monthly')
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(128), nullable=False, index=True)
+    schedule_date = db.Column(db.String(10), nullable=True)
+    schedule_time = db.Column(db.String(8), nullable=True)
+    repeat_type = db.Column(db.String(32), default='None', nullable=False)
+    status = db.Column(db.String(32), default=STATUS_DRAFT, nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=datetime.now, index=True)
+    updated_at = db.Column(db.DateTime, default=datetime.now, onupdate=datetime.now)
+    last_played = db.Column(db.DateTime, nullable=True)
+
+    items = db.relationship('AnnouncementSequenceItem', backref='sequence', cascade='all, delete-orphan', lazy=True, order_by='AnnouncementSequenceItem.item_order')
+
+    def __init__(self, name=None, schedule_date=None, schedule_time=None, repeat_type='None', status=STATUS_DRAFT, **kwargs):
+        super().__init__(**kwargs)
+        self.name = name
+        self.schedule_date = schedule_date
+        self.schedule_time = schedule_time
+        self.repeat_type = repeat_type
+        self.status = status
+
+    @property
+    def total_duration(self):
+        total = 0.0
+        for item in self.items:
+            total += (item.duration or 0.0) + (item.delay_after or 0)
+        return round(total, 1)
+
+    @property
+    def item_count(self):
+        return len(self.items)
+
+    @property
+    def is_scheduled(self):
+        return bool(self.schedule_time) and self.status == self.STATUS_SCHEDULED
+
+    @property
+    def schedule_summary(self):
+        if not self.is_scheduled:
+            return 'Not scheduled'
+        if self.repeat_type == 'Daily':
+            return f'Daily at {self.schedule_time}'
+        if self.repeat_type == 'Weekly':
+            return f'Every {self.schedule_date or "Monday"} at {self.schedule_time}'
+        if self.repeat_type == 'Monthly':
+            return f'Day {self.schedule_date or "1"} monthly at {self.schedule_time}'
+        return f'Once on {self.schedule_date or "today"} at {self.schedule_time}'
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'schedule_date': self.schedule_date or '',
+            'schedule_time': self.schedule_time or '',
+            'repeat_type': self.repeat_type or 'None',
+            'status': self.status,
+            'item_count': self.item_count,
+            'total_duration': self.total_duration,
+            'schedule_summary': self.schedule_summary,
+            'last_played': self.last_played.strftime('%Y-%m-%d %H:%M:%S') if self.last_played else 'Never',
+            'created_at': self.created_at.strftime('%Y-%m-%d %H:%M:%S') if self.created_at else '',
+            'updated_at': self.updated_at.strftime('%Y-%m-%d %H:%M:%S') if self.updated_at else '',
+            'items': [item.to_dict() for item in self.items]
+        }
+
+
+class AnnouncementSequenceItem(db.Model):
+    """
+    Individual step in an announcement sequence (Text-to-Speech or Audio File).
+    """
+    __tablename__ = 'announcement_sequence_items'
+
+    TYPE_TTS = 'Text-to-Speech'
+    TYPE_AUDIO = 'Audio File'
+
+    id = db.Column(db.Integer, primary_key=True)
+    sequence_id = db.Column(db.Integer, db.ForeignKey('announcement_sequences.id'), nullable=False)
+    item_order = db.Column(db.Integer, nullable=False, default=1)
+    item_type = db.Column(db.String(32), nullable=False)  # 'Text-to-Speech' or 'Audio File'
+    
+    # Text-to-Speech fields
+    tts_text = db.Column(db.Text, nullable=True)
+    tts_voice_model = db.Column(db.String(128), nullable=True)
+    tts_gender = db.Column(db.String(16), default='Neutral')
+    tts_speech_rate = db.Column(db.Float, default=1.0)
+    tts_volume = db.Column(db.Integer, default=100)
+    
+    # Audio file fields
+    audio_file = db.Column(db.String(256), nullable=True)
+    
+    # Delay after this item finishes (in seconds)
+    delay_after = db.Column(db.Integer, default=0)
+    duration = db.Column(db.Float, default=0.0)
+
+    def __init__(self, sequence_id=None, item_order=1, item_type=TYPE_TTS, tts_text=None,
+                 tts_voice_model=None, tts_gender='Neutral', tts_speech_rate=1.0, tts_volume=100,
+                 audio_file=None, delay_after=0, duration=0.0, **kwargs):
+        super().__init__(**kwargs)
+        self.sequence_id = sequence_id
+        self.item_order = item_order
+        self.item_type = item_type
+        self.tts_text = tts_text
+        self.tts_voice_model = tts_voice_model
+        self.tts_gender = tts_gender
+        self.tts_speech_rate = tts_speech_rate
+        self.tts_volume = tts_volume
+        self.audio_file = audio_file
+        self.delay_after = delay_after
+        self.duration = duration
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'sequence_id': self.sequence_id,
+            'item_order': self.item_order,
+            'item_type': self.item_type,
+            'tts_text': self.tts_text or '',
+            'tts_voice_model': self.tts_voice_model or '',
+            'tts_gender': self.tts_gender or 'Neutral',
+            'tts_speech_rate': round(self.tts_speech_rate or 1.0, 2),
+            'tts_volume': self.tts_volume or 100,
+            'audio_file': self.audio_file or '',
+            'delay_after': self.delay_after or 0,
+            'duration': round(self.duration or 0.0, 1)
+        }
+

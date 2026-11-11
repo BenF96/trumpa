@@ -1,0 +1,554 @@
+{% extends "base.html" %}
+
+{% block title %}Text-to-Speech{% endblock %}
+{% block header_title %}Offline Text-to-Speech{% endblock %}
+
+{% block content %}
+<!-- Engine availability banner -->
+{% if not engine_ready %}
+<div class="alert alert-danger d-flex align-items-start gap-2 mb-4">
+    <i class="fas fa-triangle-exclamation mt-1"></i>
+    <div>
+        <strong>No offline speech engine detected.</strong>
+        <div class="small">
+            Install Piper TTS (recommended) or eSpeak NG on this Raspberry Pi, then use
+            <em>Rescan Voices</em>. Announcements can still be saved as drafts.
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <!-- ============ Composer ============ -->
+    <div class="col-12 col-xl-5">
+        <div class="card-custom h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="mb-0"><i class="fas fa-comment-dots me-2 text-primary"></i> New Announcement</h5>
+                <span class="badge-status {{ 'badge-success' if engine_ready else 'badge-stopped' }}">
+                    {{ 'ENGINE READY' if engine_ready else 'NO ENGINE' }}
+                </span>
+            </div>
+
+            <form method="POST" action="{{ url_for('tts.create') }}" id="tts-compose-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Announcement Title *</label>
+                    <input type="text" name="title" id="tts-title" class="form-control form-control-custom"
+                           placeholder="e.g. Fire Drill Notice" required>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary d-flex justify-content-between">
+                        <span>Announcement Text *</span>
+                        <span class="font-monospace"><span id="tts-char-count">0</span>/{{ max_text_length }}</span>
+                    </label>
+                    <textarea name="announcement_text" id="tts-text" class="form-control form-control-custom"
+                              rows="5" maxlength="{{ max_text_length }}"
+                              placeholder="Type the message the PA system should speak..." required></textarea>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-12 col-sm-7">
+                        <label class="form-label small text-secondary">Voice Model</label>
+                        <select name="voice_model" id="tts-voice" class="form-select form-select-custom">
+                            <option value="">Automatic (best available)</option>
+                            {% for voice in voices %}
+                            <option value="{{ voice.id }}" data-gender="{{ voice.gender }}">
+                                {{ voice.display_name }} &mdash; {{ voice.language_label }} ({{ voice.gender }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12 col-sm-5">
+                        <label class="form-label small text-secondary">Voice Gender</label>
+                        <select name="gender" id="tts-gender" class="form-select form-select-custom">
+                            <option value="Neutral">Any</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary d-flex justify-content-between">
+                        <span><i class="fas fa-gauge-high me-1"></i> Speech Speed</span>
+                        <span class="font-monospace text-info"><span id="tts-rate-value">{{ default_rate }}</span>&times;</span>
+                    </label>
+                    <input type="range" name="speech_rate" id="tts-rate" class="player-slider w-100"
+                           min="{{ min_rate }}" max="{{ max_rate }}" step="0.05" value="{{ default_rate }}">
+                    <div class="d-flex justify-content-between small text-secondary">
+                        <span>{{ min_rate }}&times; Slow</span><span>Normal</span><span>{{ max_rate }}&times; Fast</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary d-flex justify-content-between">
+                        <span><i class="fas fa-volume-up me-1"></i> Volume</span>
+                        <span class="font-monospace text-info"><span id="tts-volume-value">{{ default_volume }}</span>%</span>
+                    </label>
+                    <input type="range" name="volume" id="tts-volume" class="player-slider w-100"
+                           min="0" max="100" step="5" value="{{ default_volume }}">
+                </div>
+
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="generate_now" id="tts-generate-now" checked>
+                    <label class="form-check-label small" for="tts-generate-now">
+                        Generate the WAV file immediately after saving
+                    </label>
+                </div>
+
+                <!-- Preview player -->
+                <div id="tts-preview-box" class="p-2 mb-3 rounded bg-subtle-box d-none">
+                    <div class="small text-secondary mb-1" id="tts-preview-label">Preview</div>
+                    <audio id="tts-preview-audio" class="w-100" controls></audio>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-secondary flex-grow-1" id="tts-preview-btn"
+                            {{ 'disabled' if not engine_ready else '' }}>
+                        <i class="fas fa-headphones me-1"></i> Preview
+                    </button>
+                    <button type="submit" class="btn btn-primary flex-grow-1">
+                        <i class="fas fa-wave-square me-1"></i> Save &amp; Generate
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============ Library ============ -->
+    <div class="col-12 col-xl-7">
+        <div class="card-custom">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                <form method="GET" action="{{ url_for('tts.index') }}"
+                      class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
+                    <input type="text" name="search" class="form-control form-control-custom"
+                           placeholder="Search title or spoken text..." value="{{ search_query }}">
+                    <select name="status" class="form-select form-select-custom" style="max-width: 140px;"
+                            onchange="this.form.submit()">
+                        {% for status in statuses %}
+                        <option value="{{ status }}" {{ 'selected' if selected_status == status else '' }}>{{ status }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-secondary"><i class="fas fa-search"></i></button>
+                </form>
+
+                <div class="d-flex gap-2">
+                    <button class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#voiceManagerModal">
+                        <i class="fas fa-sliders-h me-1"></i> Voices
+                    </button>
+                    <form method="POST" action="{{ url_for('tts.rescan_voices') }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-secondary btn-sm" title="Re-detect installed engines and voice models">
+                            <i class="fas fa-rotate me-1"></i> Rescan
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if announcements %}
+            <div class="table-responsive">
+                <table class="table table-custom">
+                    <thead>
+                        <tr>
+                            <th>Announcement</th>
+                            <th>Voice</th>
+                            <th>Audio</th>
+                            <th>Schedule</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ann in announcements %}
+                        <tr id="tts-row-{{ ann.id }}">
+                            <td data-label="Announcement">
+                                <strong class="fw-bold">{{ ann.title }}</strong>
+                                <div class="small text-secondary text-truncate" style="max-width: 240px;">
+                                    {{ ann.text_preview }}
+                                </div>
+                                <span class="badge-status
+                                    {%- if ann.status == 'Scheduled' %} badge-playing
+                                    {%- elif ann.status == 'Generated' %} badge-success
+                                    {%- else %} badge-stopped{% endif %}" data-status-badge>{{ ann.status|upper }}</span>
+                            </td>
+                            <td data-label="Voice">
+                                <div class="small">{{ ann.voice_model or 'Automatic' }}</div>
+                                <div class="small text-secondary">
+                                    {{ ann.gender }} &middot; {{ '%.2f'|format(ann.speech_rate or 1.0) }}&times; &middot; {{ ann.volume }}%
+                                </div>
+                            </td>
+                            <td data-label="Audio">
+                                {% if ann.has_audio %}
+                                <i class="fas fa-file-audio me-1 text-info"></i>
+                                <span class="small" data-duration>{{ '%.1f'|format(ann.duration or 0) }}s</span>
+                                {% else %}
+                                <span class="small text-secondary"><i class="fas fa-minus-circle me-1"></i> Not generated</span>
+                                {% endif %}
+                            </td>
+                            <td data-label="Schedule">
+                                <span class="small">{{ ann.schedule_summary }}</span>
+                                {% if ann.last_played %}
+                                <div class="small text-secondary">Last: {{ ann.last_played.strftime('%b %d %H:%M') }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm mb-1">
+                                    <button class="btn btn-primary btn-tts-play" data-tts-id="{{ ann.id }}"
+                                            title="Play Now" {{ 'disabled' if not ann.has_audio else '' }}>
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    <button class="btn btn-secondary btn-tts-queue" data-tts-id="{{ ann.id }}"
+                                            title="Add to Playback Queue" {{ 'disabled' if not ann.has_audio else '' }}>
+                                        <i class="fas fa-list-ol"></i>
+                                    </button>
+                                    <button class="btn btn-secondary btn-tts-generate" data-tts-id="{{ ann.id }}"
+                                            title="{{ 'Regenerate Audio' if ann.has_audio else 'Generate Audio' }}">
+                                        <i class="fas fa-wave-square"></i>
+                                    </button>
+                                    <button class="btn btn-secondary" data-bs-toggle="modal"
+                                            data-bs-target="#scheduleModal{{ ann.id }}" title="Schedule"
+                                            {{ 'disabled' if not ann.has_audio else '' }}>
+                                        <i class="far fa-calendar-alt"></i>
+                                    </button>
+                                </div>
+                                <div class="btn-group btn-group-sm mb-1">
+                                    <button class="btn btn-secondary" data-bs-toggle="modal"
+                                            data-bs-target="#editModal{{ ann.id }}" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <a class="btn btn-secondary {{ 'disabled' if not ann.has_audio else '' }}"
+                                       href="{{ url_for('tts.export', id=ann.id) }}" title="Export WAV">
+                                        <i class="fas fa-download"></i>
+                                    </a>
+                                    <form method="POST" action="{{ url_for('tts.duplicate', id=ann.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-secondary" title="Duplicate">
+                                            <i class="far fa-copy"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('tts.archive', id=ann.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-secondary"
+                                                title="{{ 'Restore from Archive' if ann.status == 'Archived' else 'Archive' }}">
+                                            <i class="fas {{ 'fa-box-open' if ann.status == 'Archived' else 'fa-box-archive' }}"></i>
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('tts.delete', id=ann.id) }}" class="d-inline"
+                                          onsubmit="return confirm('Delete {{ ann.title }} and its generated audio?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-danger" title="Delete">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-secondary">
+                <i class="fas fa-comment-dots fa-3x mb-3 opacity-50 d-block"></i>
+                <h5>No text-to-speech announcements yet</h5>
+                <p class="small">Type a message in the composer to generate your first spoken announcement.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ============ Per-announcement modals ============ -->
+{% for ann in announcements %}
+<!-- Edit -->
+<div class="modal fade" id="editModal{{ ann.id }}" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modal-content-custom">
+            <form method="POST" action="{{ url_for('tts.edit', id=ann.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-edit me-2"></i> Edit Announcement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Title *</label>
+                        <input type="text" name="title" class="form-control form-control-custom"
+                               value="{{ ann.title }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Announcement Text *</label>
+                        <textarea name="announcement_text" class="form-control form-control-custom" rows="5"
+                                  maxlength="{{ max_text_length }}" required>{{ ann.announcement_text }}</textarea>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-7">
+                            <label class="form-label small text-secondary">Voice Model</label>
+                            <select name="voice_model" class="form-select form-select-custom">
+                                <option value="">Automatic (best available)</option>
+                                {% for voice in voices %}
+                                <option value="{{ voice.id }}" {{ 'selected' if ann.voice_model == voice.id else '' }}>
+                                    {{ voice.display_name }} &mdash; {{ voice.language_label }} ({{ voice.gender }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-5">
+                            <label class="form-label small text-secondary">Voice Gender</label>
+                            <select name="gender" class="form-select form-select-custom">
+                                {% for g in ('Neutral', 'Male', 'Female') %}
+                                <option value="{{ g }}" {{ 'selected' if ann.gender == g else '' }}>
+                                    {{ 'Any' if g == 'Neutral' else g }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small text-secondary">
+                                Speech Speed (<span class="tts-rate-out">{{ '%.2f'|format(ann.speech_rate or 1.0) }}</span>&times;)
+                            </label>
+                            <input type="range" name="speech_rate" class="player-slider w-100 tts-rate-input"
+                                   min="{{ min_rate }}" max="{{ max_rate }}" step="0.05"
+                                   value="{{ ann.speech_rate or default_rate }}">
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small text-secondary">
+                                Volume (<span class="tts-volume-out">{{ ann.volume }}</span>%)
+                            </label>
+                            <input type="range" name="volume" class="player-slider w-100 tts-volume-input"
+                                   min="0" max="100" step="5" value="{{ ann.volume }}">
+                        </div>
+                    </div>
+                    {% if ann.has_audio %}
+                    <div class="mt-3 p-2 rounded bg-subtle-box">
+                        <div class="small text-secondary mb-1">Current generated audio</div>
+                        <audio class="w-100" controls preload="none"
+                               src="{{ url_for('tts.serve_generated', filename=ann.audio_filename) }}"></audio>
+                        <div class="small text-secondary mt-1">
+                            Changing the text or voice requires regenerating the audio.
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule -->
+<div class="modal fade" id="scheduleModal{{ ann.id }}" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content modal-content-custom">
+            <form method="POST" action="{{ url_for('tts.schedule', id=ann.id) }}" class="tts-schedule-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="far fa-calendar-alt me-2"></i> Schedule Announcement</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="small text-secondary">
+                        <strong class="fw-bold">{{ ann.title }}</strong> will play automatically on the PA system.
+                    </p>
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Repeat</label>
+                        <select name="repeat_type" class="form-select form-select-custom tts-repeat-select">
+                            {% for r in ('Once', 'Daily', 'Weekly', 'Monthly') %}
+                            <option value="{{ r }}" {{ 'selected' if ann.repeat_type == r else '' }}>{{ r }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3 tts-field-once">
+                        <label class="form-label small text-secondary">Date</label>
+                        <input type="date" name="schedule_date_once" class="form-control form-control-custom"
+                               value="{{ ann.schedule_date if ann.repeat_type == 'Once' else '' }}">
+                    </div>
+
+                    <div class="mb-3 tts-field-weekly d-none">
+                        <label class="form-label small text-secondary">Day of Week</label>
+                        <select name="schedule_date_weekly" class="form-select form-select-custom">
+                            {% for day in weekdays %}
+                            <option value="{{ day }}" {{ 'selected' if ann.schedule_date == day else '' }}>{{ day }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+
+
+                    <div class="mb-3">
+                        <label class="form-label small text-secondary">Time (24-hour)</label>
+                        <input type="time" name="schedule_time" class="form-control form-control-custom"
+                               value="{{ ann.schedule_time or '08:00' }}" required>
+                    </div>
+
+                    <!-- Populated from the visible field by tts.js on submit -->
+                    <input type="hidden" name="schedule_date" value="">
+                </div>
+                <div class="modal-footer justify-content-between">
+                    {% if ann.is_scheduled %}
+                    <button type="submit" class="btn btn-danger btn-sm"
+                            formaction="{{ url_for('tts.cancel_schedule', id=ann.id) }}" formnovalidate>
+                        <i class="fas fa-times me-1"></i> Cancel Schedule
+                    </button>
+                    {% else %}<span></span>{% endif %}
+                    <div>
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-primary">Save Schedule</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endfor %}
+
+<!-- ============ Voice manager ============ -->
+<div class="modal fade" id="voiceManagerModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content modal-content-custom">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-sliders-h me-2"></i> Offline Voice Models</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <h6 class="small text-secondary text-uppercase">Detected Engines</h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-custom mb-0">
+                        <tbody>
+                            {% for engine in engines %}
+                            <tr>
+                                <td>
+                                    {{ engine.label }}
+                                    {% if engine.preferred %}<span class="badge bg-secondary ms-1">Preferred</span>{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if engine.available %}
+                                    <span class="badge-status badge-success">INSTALLED</span>
+                                    <div class="small text-secondary font-monospace text-truncate"
+                                         style="max-width: 260px;">{{ engine.location }}</div>
+                                    {% else %}
+                                    <span class="badge-status badge-stopped">NOT INSTALLED</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-3 mb-3 rounded border border-info border-opacity-25 bg-subtle-box">
+                    <h6 class="small text-info text-uppercase mb-2">
+                        <i class="fas fa-download me-1"></i> Download Official Piper Neural Voice Packs
+                    </h6>
+                    <form method="POST" action="{{ url_for('tts.download_voice_pack') }}" class="d-flex flex-wrap gap-2 align-items-center">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <select name="voice_key" class="form-select form-select-custom form-select-sm flex-grow-1" required>
+                            <option value="en_US-amy-medium">Amy — US Female (Studio HD 22kHz)</option>
+                            <option value="en_US-ryan-high">Ryan — US Male (Broadcast 22kHz)</option>
+                            <option value="en_US-lessac-medium">Lessac — US Female (Narrator Studio 22kHz)</option>
+                            <option value="en_GB-alan-medium">Alan — UK Male (BBC Radio 22kHz)</option>
+                        </select>
+                        <button type="submit" class="btn btn-info btn-sm">
+                            <i class="fas fa-file-download me-1"></i> Download Pack
+                        </button>
+                    </form>
+                    <div class="form-text small text-secondary mt-1">
+                        Fetches official open-source neural voice model weights (.onnx) from Hugging Face into <code>voices/</code> folder.
+                    </div>
+                </div>
+
+                <div class="p-3 mb-4 rounded border border-secondary border-opacity-25 bg-subtle-box">
+                    <h6 class="small text-secondary text-uppercase mb-2">
+                        <i class="fas fa-upload me-1 text-primary"></i> Upload Custom Piper Neural Voice Model (.onnx)
+                    </h6>
+                    <form method="POST" action="{{ url_for('tts.upload_voice_model') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-center">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="file" name="model_file" accept=".onnx,.json" class="form-control form-control-custom form-control-sm flex-grow-1" required>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-cloud-upload-alt me-1"></i> Upload Voice
+                        </button>
+                    </form>
+                    <div class="form-text small text-secondary mt-1">
+                        Upload companion <code>.onnx</code> model weights or <code>.onnx.json</code> config file into local <code>voices/</code> folder.
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="small text-secondary text-uppercase mb-0">
+                        Installed Offline Voices ({{ voices|length }})
+                    </h6>
+                </div>
+                <p class="small text-secondary">
+                    Piper voice models (<code>.onnx</code>) are loaded from
+                    <code>{{ voices_dir }}</code>. Overrides below are stored in
+                    <code>voices.json</code> and never leave the device.
+                </p>
+
+                {% if voices %}
+                <div class="table-responsive">
+                    <table class="table table-custom">
+                        <thead>
+                            <tr><th>Voice</th><th>Language</th><th>Gender</th><th class="text-end">Override</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for voice in voices %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold">{{ voice.display_name }}</div>
+                                    <div class="small text-secondary font-monospace">{{ voice.id }}</div>
+                                </td>
+                                <td class="small">{{ voice.language_label }}</td>
+                                <td class="small"><span class="badge bg-secondary">{{ voice.gender }}</span></td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('tts.update_voice') }}"
+                                          class="d-flex gap-1 justify-content-end">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="voice_id" value="{{ voice.id }}">
+                                        <input type="text" name="display_name" class="form-control form-control-custom form-control-sm"
+                                               placeholder="Label" style="max-width: 130px;">
+                                        <select name="gender" class="form-select form-select-custom form-select-sm"
+                                                style="max-width: 100px;">
+                                            <option value="">Gender</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Neutral">Neutral</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-secondary btn-sm" title="Save override">
+                                            <i class="fas fa-save"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center py-4 text-secondary">
+                    <i class="fas fa-microphone-slash fa-2x mb-2 d-block opacity-50"></i>
+                    <p class="small mb-0">
+                        No offline voices found. Copy a Piper <code>.onnx</code> model and its
+                        <code>.onnx.json</code> config into <code>{{ voices_dir }}</code>, or install eSpeak NG.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/tts.js') }}?v=1.0.0"></script>
+{% endblock %}

@@ -1,0 +1,1246 @@
+/* ==========================================================================
+   TRUMPA - Raspberry Pi 5 PA System Design System
+   Offline Public Announcement Management System for Raspberry Pi 5
+   Color Scheme: Raspberry Red (#d61c4e), Leaf Green (#8cc63f), Deep Slate (#0c1014)
+   ========================================================================== */
+
+:root {
+    /* Raspberry Pi 5 Official Color Palette */
+    --arch-cyan: #d61c4e;
+    --arch-cyan-bright: #e30613;
+    --arch-cyan-dark: #a80024;
+    --arch-cyan-glow: rgba(214, 28, 78, 0.35);
+    
+    --rpi-red: #d61c4e;
+    --rpi-red-bright: #e30613;
+    --rpi-red-dark: #a80024;
+    --rpi-red-glow: rgba(214, 28, 78, 0.35);
+    --rpi-green: #8cc63f;
+    
+    --bg-main: #0c1014;
+    --bg-secondary: #131920;
+    --bg-card: rgba(19, 25, 32, 0.92);
+    --bg-sidebar: #080b0e;
+    --bg-input: rgba(8, 11, 14, 0.85);
+    --border-color: rgba(214, 28, 78, 0.2);
+    --border-subtle: rgba(255, 255, 255, 0.06);
+    
+    --text-primary: #f0f4f8;
+    --text-secondary: #8a98a8;
+    --text-muted: #576575;
+    
+    --accent-blue: #d61c4e;
+    --accent-cyan: #e30613;
+    --accent-indigo: #a80024;
+    --accent-purple: #9d4edd;
+    --accent-success: #10b981;
+    --accent-warning: #f59e0b;
+    --accent-danger: #ef4444;
+    
+    --gradient-primary: linear-gradient(135deg, #d61c4e 0%, #a80024 100%);
+    --gradient-accent: linear-gradient(135deg, #e30613 0%, #8cc63f 100%);
+    --gradient-card: linear-gradient(180deg, rgba(214, 28, 78, 0.05) 0%, rgba(255,255,255,0) 100%);
+    
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.3);
+    --shadow-md: 0 8px 20px rgba(0,0,0,0.5);
+    --shadow-lg: 0 16px 36px rgba(0,0,0,0.7);
+    --shadow-arch: 0 0 20px rgba(214, 28, 78, 0.25);
+    --glass-blur: blur(14px);
+    
+    --font-family: 'Inter', system-ui, -apple-system, Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+
+    /* Sidebar Theme Variables (Dark Default) */
+    --bg-sidebar: #080b0e;
+    --sidebar-text: #8a98a8;
+    --sidebar-text-hover: #ffffff;
+    --sidebar-brand-title: #ffffff;
+    --sidebar-footer-bg: rgba(0, 0, 0, 0.35);
+    --sidebar-footer-text: #576575;
+
+    /* 7-Inch Monitor & Touchscreen Responsive Layout Dimensions */
+    --sidebar-width: 270px;
+    --sidebar-compact-width: 68px;
+    --player-bar-height: 90px;
+    --player-bar-compact-height: 60px;
+    --touch-target-min: 44px;
+}
+
+[data-theme="light"] {
+    --bg-main: #f0f4f8;
+    --bg-secondary: #ffffff;
+    --bg-card: rgba(255, 255, 255, 0.95);
+    --bg-sidebar: #ffffff;
+    --bg-input: #ffffff;
+    --border-color: rgba(214, 28, 78, 0.25);
+    --border-subtle: rgba(0, 0, 0, 0.08);
+    
+    --text-primary: #0f172a;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+    
+    --sidebar-text: #475569;
+    --sidebar-text-hover: #d61c4e;
+    --sidebar-brand-title: #0f172a;
+    --sidebar-footer-bg: #f8fafc;
+    --sidebar-footer-text: #64748b;
+    
+    --shadow-sm: 0 2px 4px rgba(0,0,0,0.04);
+    --shadow-md: 0 8px 16px rgba(0,0,0,0.08);
+    --shadow-lg: 0 16px 32px rgba(0,0,0,0.12);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease;
+}
+
+html, body {
+    height: 100%;
+    overflow: hidden; /* the app shell (sidebar/header/player bar) is fixed;
+                          only #content main scrolls internally, so the kiosk
+                          window itself never scrolls */
+}
+
+body {
+    font-family: var(--font-family);
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+}
+
+/* Custom Arch Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: var(--bg-main);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: var(--arch-cyan);
+}
+
+/* Layout Hierarchy */
+#wrapper {
+    display: flex;
+    width: 100%;
+    height: 100vh;
+    align-items: stretch;
+}
+
+/* Sidebar Styles - Arch Linux Styling */
+#sidebar {
+    min-width: 270px;
+    max-width: 270px;
+    background: var(--bg-sidebar);
+    color: var(--text-primary);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid var(--border-color);
+    box-shadow: 4px 0 20px rgba(0,0,0,0.15);
+}
+
+#sidebar .sidebar-header {
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    border-bottom: 1px solid var(--border-color);
+    background: linear-gradient(180deg, rgba(214, 28, 78, 0.12) 0%, transparent 100%);
+}
+
+.brand-logo {
+    width: 44px;
+    height: 44px;
+    background: var(--gradient-primary);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.35rem;
+    box-shadow: 0 4px 14px var(--arch-cyan-glow);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.brand-text h4 {
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin: 0;
+    font-size: 1.25rem;
+    font-family: var(--font-mono);
+    color: var(--sidebar-brand-title);
+}
+
+.brand-text span {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--arch-cyan);
+    font-weight: 700;
+    font-family: var(--font-mono);
+}
+
+#sidebar ul.components {
+    padding: 1rem 0.75rem;
+    list-style: none;
+    flex-grow: 1;
+    overflow-y: auto;
+    min-height: 0;
+}
+
+#sidebar ul li {
+    margin-bottom: 0.3rem;
+}
+
+#sidebar ul li a {
+    padding: 0.8rem 1rem;
+    font-size: 0.92rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    color: var(--sidebar-text);
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    border: 1px solid transparent;
+}
+
+#sidebar ul li a:hover {
+    color: var(--sidebar-text-hover);
+    background: rgba(214, 28, 78, 0.08);
+    border-color: rgba(214, 28, 78, 0.25);
+    transform: translateX(4px);
+}
+
+#sidebar ul li.active > a {
+    color: #ffffff;
+    background: var(--gradient-primary);
+    box-shadow: 0 4px 16px var(--arch-cyan-glow);
+    font-weight: 600;
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+#sidebar .sidebar-footer {
+    padding: 1rem 1.25rem;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.78rem;
+    color: var(--sidebar-footer-text);
+    font-family: var(--font-mono);
+    background: var(--sidebar-footer-bg);
+}
+
+/* Page Content */
+#content {
+    width: 100%;
+    height: 100vh;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Navbar */
+.top-navbar {
+    background: var(--bg-secondary);
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.85rem 1.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    backdrop-filter: var(--glass-blur);
+    flex-shrink: 0;
+    z-index: 900;
+}
+
+.top-navbar .navbar-left {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+.top-navbar .navbar-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin: 0;
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.top-navbar .nav-right {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    flex-shrink: 0;
+}
+
+/* Narrow phones: the full clock + username + icon cluster doesn't fit
+   alongside the hamburger and title. Drop the least essential pieces first
+   (clock text, username label) and keep every control reachable as an icon. */
+@media (max-width: 575.98px) {
+    .top-navbar {
+        padding: 0.75rem 1rem;
+        gap: 0.5rem;
+    }
+    .top-navbar .nav-right {
+        gap: 0.5rem;
+    }
+    .top-navbar #system-clock {
+        display: none;
+    }
+    .top-navbar .nav-right .dropdown .user-menu-name {
+        display: none;
+    }
+    .user-menu-toggle {
+        padding-right: 0.5rem;
+    }
+}
+
+/* Scrolling Content Region — the only part of the page that scrolls; the
+   sidebar, header, and floating player bar stay fixed in the viewport. */
+#main-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-bottom: calc(var(--player-bar-height) + 1.5rem) !important;
+}
+
+/* Cards & Arch Glassmorphism */
+.card-custom {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    box-shadow: var(--shadow-md);
+    backdrop-filter: var(--glass-blur);
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+}
+
+.card-custom::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--arch-cyan), transparent);
+}
+
+.card-metric {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.metric-icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    border: 1px solid var(--border-color);
+}
+
+.metric-icon.blue { background: rgba(23, 147, 209, 0.15); color: var(--arch-cyan); border-color: rgba(23, 147, 209, 0.3); }
+.metric-icon.purple { background: rgba(157, 78, 221, 0.15); color: var(--accent-purple); border-color: rgba(157, 78, 221, 0.3); }
+.metric-icon.green { background: rgba(16, 185, 129, 0.15); color: var(--accent-success); border-color: rgba(16, 185, 129, 0.3); }
+.metric-icon.warning { background: rgba(245, 158, 11, 0.15); color: var(--accent-warning); border-color: rgba(245, 158, 11, 0.3); }
+
+.metric-val {
+    font-size: 1.95rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-top: 0.25rem;
+    font-family: var(--font-mono);
+}
+
+.metric-label {
+    font-size: 0.82rem;
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+}
+
+/* Arch Terminal / Neofetch Visual Box */
+.arch-neofetch-box {
+    background: #080b0e;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+}
+
+.arch-neofetch-logo {
+    color: var(--arch-cyan);
+    font-weight: bold;
+    font-family: monospace;
+    white-space: pre;
+    line-height: 1.15;
+}
+
+.arch-tag {
+    color: var(--arch-cyan-bright);
+    font-weight: bold;
+}
+
+/* Floating Audio Player Widget Bar */
+#global-player-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 90px;
+    background: var(--bg-secondary);
+    border-top: 1px solid var(--border-color);
+    z-index: 1100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    box-shadow: 0 -8px 30px rgba(0,0,0,0.6);
+    backdrop-filter: var(--glass-blur);
+}
+
+.player-track-info {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-width: 260px;
+}
+
+.player-disc {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 1.3rem;
+    box-shadow: 0 4px 14px var(--arch-cyan-glow);
+    border: 1px solid rgba(255,255,255,0.2);
+}
+
+.player-disc.spinning {
+    animation: spin 4s linear infinite;
+}
+
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+.player-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    flex-grow: 1;
+    max-width: 550px;
+}
+
+.player-buttons {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.btn-player {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid var(--border-color);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-player:hover {
+    background: var(--arch-cyan);
+    color: #fff;
+    border-color: var(--arch-cyan-bright);
+    box-shadow: 0 0 12px var(--arch-cyan-glow);
+    transform: scale(1.08);
+}
+
+.btn-player.play-main {
+    width: 50px;
+    height: 50px;
+    background: var(--gradient-primary);
+    color: #fff;
+    box-shadow: 0 4px 16px var(--arch-cyan-glow);
+    border: 1px solid rgba(255,255,255,0.3);
+}
+
+.player-progress-bar {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+}
+
+.player-slider {
+    flex-grow: 1;
+    accent-color: var(--arch-cyan);
+    cursor: pointer;
+}
+
+.player-volume {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 180px;
+    justify-content: flex-end;
+}
+
+/* Status Badges */
+.badge-status {
+    padding: 0.35rem 0.75rem;
+    border-radius: 30px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-family: var(--font-mono);
+}
+.badge-playing { background: rgba(16, 185, 129, 0.15); color: var(--accent-success); border: 1px solid var(--accent-success); }
+.badge-paused { background: rgba(245, 158, 11, 0.15); color: var(--accent-warning); border: 1px solid var(--accent-warning); }
+.badge-stopped { background: rgba(138, 152, 168, 0.15); color: var(--text-muted); border: 1px solid var(--text-muted); }
+.badge-arch { background: rgba(23, 147, 209, 0.18); color: var(--arch-cyan-bright); border: 1px solid var(--arch-cyan); }
+
+/* Data Tables */
+.table-custom {
+    color: var(--text-primary);
+    vertical-align: middle;
+}
+.table-custom th {
+    background: rgba(23, 147, 209, 0.05);
+    color: var(--arch-cyan-bright);
+    font-weight: 700;
+    font-size: 0.825rem;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.85rem 1rem;
+    font-family: var(--font-mono);
+}
+.table-custom td {
+    padding: 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+}
+.table-custom tr:hover {
+    background: rgba(23, 147, 209, 0.04);
+}
+
+/* Forms & Inputs */
+.form-control-custom, .form-select-custom, .form-control, .form-select, textarea, input[type="text"], input[type="search"], input[type="number"], input[type="time"], input[type="date"], input[type="datetime-local"] {
+    background-color: var(--bg-input) !important;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary) !important;
+    border-radius: 8px;
+    padding: 0.6rem 0.9rem;
+    font-family: var(--font-family);
+}
+.form-control-custom:focus, .form-select-custom:focus, .form-control:focus, .form-select:focus, textarea:focus {
+    background-color: var(--bg-input) !important;
+    border-color: var(--arch-cyan);
+    box-shadow: 0 0 0 3px var(--arch-cyan-glow);
+    color: var(--text-primary) !important;
+}
+.form-select-custom option, .form-select option, select option {
+    background-color: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+/* Container Box & Theme Component Utilities */
+.bg-subtle-box {
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+.bg-hero-banner {
+    background: linear-gradient(135deg, rgba(214, 28, 78, 0.15) 0%, var(--bg-secondary) 100%) !important;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
+}
+.seq-item-card {
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+}
+.modal-content-custom, .modal-content {
+    background-color: var(--bg-card) !important;
+    color: var(--text-primary) !important;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-lg);
+}
+.modal-header, .modal-footer {
+    border-color: var(--border-subtle) !important;
+}
+.btn-outline-danger {
+    border: 1px solid rgba(239, 68, 68, 0.4);
+    color: var(--accent-danger);
+    background: transparent;
+}
+.btn-outline-danger:hover {
+    background: rgba(239, 68, 68, 0.12);
+    border-color: var(--accent-danger);
+    color: var(--accent-danger);
+}
+
+.dropdown {
+    position: relative;
+}
+.dropdown-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    z-index: 1050;
+    margin: 0;
+    list-style: none;
+    border-radius: 12px;
+    background-color: var(--bg-secondary) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: var(--shadow-md);
+}
+.dropdown-menu.show {
+    display: block;
+}
+.dropdown-divider {
+    height: 0;
+    margin: 0.4rem 0;
+    overflow: hidden;
+    border-top: 1px solid var(--border-subtle);
+}
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    padding: 0.5rem 1rem;
+    background: none;
+    border: 0;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    color: var(--text-primary) !important;
+}
+.dropdown-item:hover, .dropdown-item:focus {
+    background-color: rgba(214, 28, 78, 0.15) !important;
+    color: var(--arch-cyan-bright) !important;
+}
+[data-theme="light"] .rpi-neofetch-box, [data-theme="light"] .arch-neofetch-box {
+    background-color: #f1f5f9 !important;
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
+}
+
+/* Theme Toggle Button */
+.btn-theme-toggle {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.05);
+    color: var(--arch-cyan-bright);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+.btn-theme-toggle:hover {
+    background: rgba(23, 147, 209, 0.2);
+    border-color: var(--arch-cyan);
+}
+
+/* ==========================================================================
+   Bento Hierarchy Grid (Dashboard)
+   A CSS Grid where item size communicates importance: hero panels are large,
+   supporting panels are medium, glanceable stats are compact. grid-auto-flow:
+   dense lets panels pack around each other instead of leaving gaps, and every
+   span is data-driven (see .bento-empty) so an empty panel yields its space.
+   ========================================================================== */
+.bento-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-auto-rows: minmax(72px, auto);
+    grid-auto-flow: dense;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+}
+
+.bento-grid > * {
+    min-width: 0; /* prevent tables/canvases from blowing out their grid track */
+}
+
+/* Card wrapper so bento items stretch to fill their grid cell height */
+.bento-grid .card-custom {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+/* Tier 1 — glanceable stat tiles: compact, uniform, top of the hierarchy strip */
+.bento-stat {
+    grid-column: span 3;
+    grid-row: span 1;
+}
+
+/* Tier 2 — hero panel: the single most important/actionable block, largest cell */
+.bento-hero {
+    grid-column: span 8;
+    grid-row: span 3;
+}
+
+/* Tier 2 — large supporting panel, paired alongside the hero */
+.bento-lg {
+    grid-column: span 4;
+    grid-row: span 3;
+}
+
+/* Tier 3 — medium panels: secondary information, still substantial */
+.bento-md {
+    grid-column: span 7;
+    grid-row: span 2;
+}
+.bento-md-alt {
+    grid-column: span 5;
+    grid-row: span 2;
+}
+
+/* Tier 4 — compact/decorative panels: lowest priority in the visual hierarchy */
+.bento-sm {
+    grid-column: span 5;
+    grid-row: span 2;
+}
+.bento-sm-alt {
+    grid-column: span 7;
+    grid-row: span 2;
+}
+
+/* Dynamic sizing: a panel with no meaningful content yields its footprint
+   instead of reserving hero-sized space for an empty state message. */
+.bento-grid .bento-empty {
+    grid-row: span 1;
+}
+
+/* Panels whose body content should scroll internally rather than stretch the
+   grid row. Grid auto-rows size to their tallest content, so a plain
+   `overflow-y: auto` on a flex child never actually clips anything unless an
+   explicit cap breaks that circular sizing dependency — hence the max-height. */
+.bento-scroll-body {
+    flex: 1;
+    overflow-y: auto;
+    min-height: 0;
+    max-height: 300px;
+}
+.bento-scroll-body.bento-scroll-lg {
+    max-height: 420px;
+}
+
+/* Large tablet / small desktop: relax the hierarchy but keep hero emphasis */
+@media (max-width: 1199.98px) {
+    .bento-hero { grid-column: span 12; grid-row: span 2; }
+    .bento-lg { grid-column: span 12; grid-row: span 2; }
+    .bento-md, .bento-sm-alt { grid-column: span 12; grid-row: span 2; }
+    .bento-md-alt, .bento-sm { grid-column: span 12; grid-row: span 2; }
+}
+
+/* Tablet: stats become a 2x2 grid instead of a 4-wide strip */
+@media (max-width: 991.98px) {
+    .bento-stat { grid-column: span 6; }
+}
+
+/* Mobile: everything stacks full-width in natural document order */
+@media (max-width: 575.98px) {
+    .bento-grid { grid-template-columns: 1fr; gap: 1rem; }
+    .bento-stat,
+    .bento-hero,
+    .bento-lg,
+    .bento-md,
+    .bento-md-alt,
+    .bento-sm,
+    .bento-sm-alt {
+        grid-column: span 1;
+        grid-row: auto;
+    }
+}
+
+/* ==========================================================================
+   Mobile Off-Canvas Sidebar
+   Below 768px the sidebar leaves normal flow and slides in as an overlay,
+   so #content always gets the full viewport width instead of being squeezed.
+   ========================================================================== */
+.sidebar-toggle-btn {
+    display: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1.05rem;
+}
+.sidebar-toggle-btn:hover {
+    background: rgba(23, 147, 209, 0.2);
+    border-color: var(--arch-cyan);
+}
+
+#sidebar-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    z-index: 1050;
+}
+
+@media (max-width: 767.98px) {
+    .sidebar-toggle-btn {
+        display: flex;
+    }
+
+    #sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100vh;
+        transform: translateX(-100%);
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        z-index: 1100;
+    }
+
+    #wrapper.sidebar-open #sidebar {
+        transform: translateX(0);
+    }
+
+    #wrapper.sidebar-open #sidebar-backdrop {
+        display: block;
+    }
+
+    /* Supersede bootstrap.min.css's old icon-only collapse (min/max-width:70px
+       + display:none on labels) — that mode had no toggle to ever expand it.
+       The off-canvas overlay above replaces it with a full labeled menu. */
+    #sidebar {
+        min-width: 270px;
+        max-width: 270px;
+    }
+    .brand-text, .sidebar-footer {
+        display: block;
+    }
+    #sidebar ul li a span {
+        display: inline;
+    }
+}
+
+/* ==========================================================================
+   Compact Icon-Strip Sidebar Mode (for 7-Inch Screens & Low Resolutions)
+   ========================================================================== */
+#wrapper.sidebar-compact #sidebar {
+    min-width: var(--sidebar-compact-width);
+    max-width: var(--sidebar-compact-width);
+}
+
+#wrapper.sidebar-compact #sidebar .sidebar-header {
+    padding: 1rem 0.25rem;
+    justify-content: center;
+}
+
+#wrapper.sidebar-compact #sidebar .brand-text {
+    display: none;
+}
+
+#wrapper.sidebar-compact #sidebar .brand-logo {
+    width: 38px;
+    height: 38px;
+    font-size: 1.1rem;
+}
+
+#wrapper.sidebar-compact #sidebar ul.components {
+    padding: 0.75rem 0.35rem;
+}
+
+#wrapper.sidebar-compact #sidebar ul li a {
+    padding: 0.75rem 0;
+    justify-content: center;
+    gap: 0;
+    border-radius: 10px;
+}
+
+#wrapper.sidebar-compact #sidebar ul li a i {
+    margin: 0 !important;
+    font-size: 1.25rem;
+}
+
+#wrapper.sidebar-compact #sidebar ul li a span {
+    display: none;
+}
+
+#wrapper.sidebar-compact #sidebar .sidebar-footer {
+    padding: 0.75rem 0.25rem;
+    text-align: center;
+}
+
+#wrapper.sidebar-compact #sidebar .sidebar-footer > div {
+    justify-content: center !important;
+}
+
+#wrapper.sidebar-compact #sidebar .sidebar-footer div:first-child {
+    display: none;
+}
+
+/* ==========================================================================
+   Collapsible & Compact Player Bar
+   ========================================================================== */
+#global-player-bar {
+    transition: height 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s ease, padding 0.3s ease;
+}
+
+/* Collapse/Expand Toggle Handle Button on Top of Player Bar */
+.player-bar-toggle-btn {
+    position: absolute;
+    top: -26px;
+    right: 24px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+    border-radius: 10px 10px 0 0;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    padding: 2px 14px;
+    cursor: pointer;
+    z-index: 1105;
+    box-shadow: 0 -4px 10px rgba(0,0,0,0.3);
+    transition: all 0.2s ease;
+}
+
+.player-bar-toggle-btn:hover {
+    color: var(--arch-cyan-bright);
+    background: var(--bg-sidebar);
+}
+
+/* Collapsed Mini-Player State */
+#global-player-bar.collapsed {
+    height: 48px !important;
+    padding: 0 1.25rem;
+    background: var(--bg-secondary);
+}
+
+#wrapper.player-collapsed #main-content {
+    padding-bottom: calc(48px + 1.5rem) !important;
+}
+
+#global-player-bar.collapsed .player-controls {
+    flex-direction: row;
+    justify-content: flex-end;
+    gap: 0.75rem;
+}
+
+#global-player-bar.collapsed .player-progress-bar,
+#global-player-bar.collapsed .player-volume {
+    display: none !important;
+}
+
+#global-player-bar.collapsed .player-track-info {
+    min-width: 0;
+}
+
+#global-player-bar.collapsed .player-disc {
+    width: 32px;
+    height: 32px;
+    font-size: 0.9rem;
+}
+
+#global-player-bar.collapsed .btn-player {
+    width: 34px;
+    height: 34px;
+    font-size: 0.85rem;
+}
+
+#global-player-bar.collapsed .btn-player.play-main {
+    width: 38px;
+    height: 38px;
+}
+
+/* Kiosk Fullscreen Toggle Button */
+.btn-fullscreen-toggle {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+}
+
+.btn-fullscreen-toggle:hover {
+    background: rgba(23, 147, 209, 0.2);
+    border-color: var(--arch-cyan);
+    color: var(--arch-cyan-bright);
+}
+
+/* Account Menu Toggle (Top Navbar) */
+.user-menu-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 38px;
+    padding: 0 0.75rem 0 0.4rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.2s ease;
+}
+.user-menu-toggle:hover,
+.user-menu-toggle:focus,
+.user-menu-toggle[aria-expanded="true"] {
+    background: rgba(23, 147, 209, 0.2);
+    border-color: var(--arch-cyan);
+    color: var(--arch-cyan-bright);
+    text-decoration: none;
+}
+.user-menu-toggle .user-menu-avatar {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    font-weight: 700;
+    font-family: var(--font-mono);
+}
+.user-menu-toggle .user-menu-name {
+    font-size: 0.85rem;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.user-menu-toggle .fa-chevron-down {
+    font-size: 0.6rem;
+    opacity: 0.6;
+    transition: transform 0.2s ease;
+}
+.user-menu-toggle[aria-expanded="true"] .fa-chevron-down {
+    transform: rotate(180deg);
+}
+.user-menu-dropdown {
+    min-width: 200px;
+    padding: 0.4rem;
+}
+.user-menu-header {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5rem 0.75rem 0.35rem;
+    line-height: 1.3;
+}
+.user-menu-header-name {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.user-menu-header-role {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+.user-menu-dropdown .dropdown-item {
+    border-radius: 6px;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.85rem;
+}
+
+/* Sidebar Mode Switch Toggle Button in Top Navbar */
+.btn-sidebar-mode {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: rgba(255,255,255,0.05);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: all 0.2s ease;
+}
+
+.btn-sidebar-mode:hover {
+    background: rgba(23, 147, 209, 0.2);
+    border-color: var(--arch-cyan);
+    color: var(--arch-cyan-bright);
+}
+
+/* ==========================================================================
+   7-Inch Monitor Specific Responsiveness & Touch Optimization
+   Targets typical 7-inch displays (1024x600, 800x480, 1280x800, & short heights)
+   ========================================================================== */
+@media (max-width: 1024px) and (max-height: 700px), (max-width: 850px) {
+    :root {
+        --player-bar-height: 72px;
+    }
+
+    #global-player-bar {
+        height: var(--player-bar-height);
+        padding: 0 1rem;
+    }
+
+    .player-track-info {
+        min-width: 180px;
+        gap: 0.6rem;
+    }
+
+    .player-disc {
+        width: 38px;
+        height: 38px;
+        font-size: 1rem;
+    }
+
+    .player-track-info #player-track-title {
+        max-width: 130px !important;
+        font-size: 0.85rem;
+    }
+
+    .player-buttons {
+        gap: 0.5rem;
+    }
+
+    .btn-player {
+        width: 38px;
+        height: 38px;
+        font-size: 0.9rem;
+    }
+
+    .btn-player.play-main {
+        width: 44px;
+        height: 44px;
+    }
+
+    .player-volume {
+        min-width: 110px;
+    }
+
+    .player-volume input[type="range"] {
+        width: 70px !important;
+    }
+
+    /* Touch target improvements */
+    .btn, .form-control-custom, .form-select-custom, .form-control {
+        min-height: 44px;
+        font-size: 0.92rem;
+    }
+
+    .table-custom th, .table-custom td {
+        padding: 0.65rem 0.75rem;
+    }
+
+    /* Touchable table action buttons */
+    .table-custom .btn-sm {
+        min-height: 38px;
+        min-width: 38px;
+        padding: 0.4rem 0.65rem;
+        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    /* Short screen modal safeguards */
+    .modal-dialog {
+        margin: 0.5rem auto;
+        max-width: 96vw;
+    }
+
+    .modal-content-custom {
+        max-height: 92vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .modal-content-custom .modal-body {
+        overflow-y: auto;
+        max-height: calc(92vh - 110px);
+        padding: 1rem;
+    }
+
+    .modal-header, .modal-footer {
+        padding: 0.75rem 1rem;
+    }
+}
+
+/* Touch Active Ripples & Focus States */
+button:active, .btn:active, .btn-player:active {
+    transform: scale(0.96);
+    opacity: 0.9;
+}
+
+/* Smooth Touch Scrolling Containers */
+.table-responsive, .bento-scroll-body {
+    -webkit-overflow-scrolling: touch;
+    scroll-behavior: smooth;
+}
+
+/* Table Audio Preview Controls & Responsive Table Safeguards */
+.table-audio-preview {
+    height: 32px;
+    width: 100%;
+    min-width: 120px;
+    max-width: 160px;
+    border-radius: 20px;
+    outline: none;
+}
+
+.table-custom {
+    width: 100%;
+    margin-bottom: 0;
+}
+
+.table-responsive {
+    overflow-x: auto;
+    border-radius: 8px;
+}
+

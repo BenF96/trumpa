@@ -1,0 +1,20 @@
+[Unit]
+Description=TRUMPA Offline Public Announcement Management System
+After=network.target sound.target pipewire.service pipewire-pulse.service
+
+[Service]
+Type=simple
+User=trumpa
+WorkingDirectory=/home/trumpa/Trumpa
+ExecStart=/home/trumpa/Trumpa/venv/bin/python /home/trumpa/Trumpa/run.py
+Restart=always
+RestartSec=5
+Environment=PORT=5000
+Environment=HOST=0.0.0.0
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=PULSE_SERVER=unix:/run/user/1000/pulse/native
+Environment=PIPEWIRE_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+
+[Install]
+WantedBy=multi-user.target

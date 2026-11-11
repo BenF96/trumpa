@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Playback Queue{% endblock %}
+{% block header_title %}Live Playback Queue{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-6">
+        <!-- Currently Playing Card -->
+        <div class="card-custom text-center py-4 mb-4">
+            <h6 class="text-secondary text-uppercase mb-3" style="letter-spacing: 1px;">Now Playing</h6>
+
+            <div class="player-disc mx-auto mb-3 {{ 'spinning' if player_status.status == 'playing' else '' }}" style="width: 80px; height: 80px; font-size: 2.2rem;">
+                <i class="fas fa-compact-disc"></i>
+            </div>
+
+            <h4 class="fw-bold mb-2">{{ player_status.current_title }}</h4>
+            <div class="mb-3">
+                {% if player_status.status == 'playing' %}
+                <span class="badge-status badge-playing"><i class="fas fa-volume-up me-1"></i> PLAYING</span>
+                {% elif player_status.status == 'paused' %}
+                <span class="badge-status badge-paused"><i class="fas fa-pause me-1"></i> PAUSED</span>
+                {% else %}
+                <span class="badge-status badge-stopped">IDLE / STOPPED</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-primary" onclick="fetch('/api/player/restart', {method: 'POST'})"><i class="fas fa-redo"></i> Restart</button>
+                <button class="btn btn-secondary" onclick="fetch('/api/player/stop', {method: 'POST'})"><i class="fas fa-stop"></i> Stop</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card-custom">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h6 class="m-0 font-weight-bold">
+                    <i class="fas fa-list-ol me-2 text-info"></i> Up Next in Queue ({{ player_status.queue_count }})
+                </h6>
+
+                {% if player_status.queue_count > 0 %}
+                <form method="POST" action="{{ url_for('queue.clear') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">Clear Queue</button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if player_status.queue %}
+            <div class="table-responsive">
+                <table class="table table-custom">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Title</th>
+                            <th>Audio Path</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in player_status.queue %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ item.title }}</strong></td>
+                            <td class="small text-secondary">{{ item.file_path }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4 text-secondary">
+                <i class="fas fa-music fa-2x mb-2 opacity-50 d-block"></i>
+                Queue is currently empty.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

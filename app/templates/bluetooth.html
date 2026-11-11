@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block title %}Bluetooth{% endblock %}
+{% block header_title %}Bluetooth Devices{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+    <div class="col-lg-8">
+
+        <!-- Adapter -->
+        <div class="card-custom mb-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h6 class="m-0 fw-bold text-white"><i class="fab fa-bluetooth-b me-2 text-primary"></i> <span id="bt-adapter-name">Bluetooth Adapter</span></h6>
+                    <div class="small text-secondary mt-1" id="bt-adapter-detail">Checking adapter...</div>
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" id="bt-power" disabled>
+                        <label class="form-check-label small text-secondary" for="bt-power">Power</label>
+                    </div>
+                    <button class="btn btn-primary btn-sm" id="bt-scan" disabled>
+                        <i class="fas fa-magnifying-glass me-1"></i> <span>Scan for devices</span>
+                    </button>
+                </div>
+            </div>
+            <div class="small mt-3" id="bt-output-line"></div>
+            <div class="small mt-2" id="bt-message" role="status"></div>
+        </div>
+
+        <!-- Devices -->
+        <div class="card-custom mb-4">
+            <h6 class="m-0 fw-bold mb-3 text-white"><i class="fas fa-headphones me-2 text-info"></i> Devices</h6>
+            <div id="bt-devices" class="d-flex flex-column gap-2">
+                <div class="text-secondary small">Loading...</div>
+            </div>
+            <div class="form-text text-muted small mt-3">
+                Put your speaker in pairing mode, press <b>Scan for devices</b>, then <b>Pair &amp; Connect</b>.
+                Connecting a speaker also makes it the announcement output.
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const $ = id => document.getElementById(id);
+    let busy = false;
+    let timer = null;
+
+    function say(text, kind) {
+        const el = $('bt-message');
+        el.textContent = text || '';
+        el.className = 'small mt-2 ' + (kind === 'error' ? 'text-danger' : kind === 'ok' ? 'text-success' : 'text-secondary');
+    }
+
+    async function api(path, body) {
+        const opts = body === undefined
+            ? {}
+            : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf }, body: JSON.stringify(body) };
+        const res = await fetch(path, opts);
+        let data = {};
+        try { data = await res.json(); } catch (e) {}
+        if (!res.ok && !data.message) data.message = 'Request failed (' + res.status + ')';
+        return data;
+    }
+
+    function el(tag, cls, text) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        if (text !== undefined) e.textContent = text;
+        return e;
+    }
+
+    function actionBtn(label, icon, cls, fn) {
+        const b = el('button', 'btn btn-sm ' + cls);
+        b.type = 'button';
+        b.appendChild(el('i', 'fas ' + icon + ' me-1'));
+        b.appendChild(document.createTextNode(label));
+        b.addEventListener('click', fn);
+        return b;
+    }
+
+    async function act(label, path, mac) {
+        if (busy) return;
+        busy = true;
+        say(label + '...');
+        render.buttons.forEach(b => b.disabled = true);
+        try {
+            const r = await api(path, { mac: mac });
+            say(r.message, r.success ? 'ok' : 'error');
+        } catch (e) {
+            say('Could not reach the server.', 'error');
+        }
+        busy = false;
+        refresh();
+    }
+
+    function render(state) {
+        const a = state.adapter;
+        $('bt-adapter-name').textContent = a.available ? (a.alias || a.name) : 'No Bluetooth adapter';
+        $('bt-adapter-detail').textContent = a.available
+            ? (a.controller_mac + ' • ' + (a.powered ? 'On' : 'Off') + (state.scanning ? ' • Scanning...' : ''))
+            : 'No controller found. Check that the bluetooth service is running.';
+
+        const power = $('bt-power');
+        power.disabled = !a.available;
+        power.checked = a.powered;
+
+        const scan = $('bt-scan');
+        scan.disabled = !a.available || state.scanning;
+        scan.querySelector('span').textContent = state.scanning ? 'Scanning...' : 'Scan for devices';
+
+        const cur = state.sinks.find(s => s.is_default);
+        const line = $('bt-output-line');
+        line.textContent = '';
+        line.appendChild(el('span', 'text-secondary', 'System output: '));
+        line.appendChild(el('span', 'fw-bold text-info', cur ? cur.description : 'unknown'));
+        const saved = state.audio_output;
+        if (saved && saved !== 'Default Output') {
+            line.appendChild(el('span', 'text-secondary', '  •  App output: '));
+            const s = state.sinks.find(x => x.name === saved || (saved.startsWith('bluez_output') && x.is_bluetooth && x.name.split('.')[1] === saved.split('.')[1]));
+            line.appendChild(el('span', s ? 'fw-bold text-info' : 'fw-bold text-warning', s ? s.description : saved + ' (not connected — using default)'));
+        }
+
+        const list = $('bt-devices');
+        list.textContent = '';
+        render.buttons = [];
+        if (!a.available) { list.appendChild(el('div', 'text-secondary small', 'Bluetooth is not available.')); return; }
+        if (!state.devices.length) { list.appendChild(el('div', 'text-secondary small', 'No devices yet. Press Scan.')); return; }
+
+        state.devices.forEach(d => {
+            const row = el('div', 'd-flex justify-content-between align-items-center flex-wrap gap-2 p-2 rounded');
+            row.style.background = 'rgba(255,255,255,0.04)';
+            const left = el('div');
+            const title = el('div', 'fw-bold');
+            title.appendChild(el('i', 'fas ' + (d.is_audio ? 'fa-headphones' : d.icon === 'phone' ? 'fa-mobile-screen' : 'fa-bluetooth-b') + ' me-2 text-secondary'));
+            title.appendChild(document.createTextNode(d.alias || d.name));
+            left.appendChild(title);
+            const meta = [d.mac];
+            if (d.battery_percentage !== null) meta.push('battery ' + d.battery_percentage + '%');
+            if (d.rssi !== null) meta.push(d.rssi + ' dBm');
+            left.appendChild(el('div', 'small text-secondary', meta.join(' • ')));
+            const badges = el('div', 'mt-1');
+            const badge = (t, c) => { const b = el('span', 'badge-status ' + c + ' me-1', t); b.style.fontSize = '0.65rem'; badges.appendChild(b); };
+            if (d.connected) badge('CONNECTED', 'badge-playing');
+            else if (d.paired) badge('PAIRED', 'badge-stopped');
+            else badge('NEW', 'badge-paused');
+            left.appendChild(badges);
+            row.appendChild(left);
+
+            const btns = el('div', 'd-flex gap-2');
+            const add = (label, icon, cls, path) => {
+                const b = actionBtn(label, icon, cls, () => act(label, path, d.mac));
+                render.buttons.push(b); btns.appendChild(b);
+            };
+            if (!d.paired) add('Pair & Connect', 'fa-link', 'btn-primary', '/api/bluetooth/pair');
+            else if (!d.connected) add('Connect', 'fa-plug', 'btn-primary', '/api/bluetooth/connect');
+            else {
+                if (d.is_audio) add('Use as output', 'fa-volume-high', 'btn-outline-info', '/api/bluetooth/use-output');
+                add('Disconnect', 'fa-plug-circle-xmark', 'btn-outline-secondary', '/api/bluetooth/disconnect');
+            }
+            if (d.paired) add('Forget', 'fa-trash', 'btn-outline-danger', '/api/bluetooth/remove');
+            row.appendChild(btns);
+            list.appendChild(row);
+        });
+    }
+    render.buttons = [];
+
+    async function refresh() {
+        clearTimeout(timer);
+        let state = null;
+        try {
+            state = await api('/api/bluetooth/status');
+            if (state.adapter) render(state);
+        } catch (e) {
+            say('Could not reach the server.', 'error');
+        }
+        // Poll fast while scanning, slowly otherwise; never while an action is in flight.
+        timer = setTimeout(() => { if (!busy) refresh(); else timer = setTimeout(refresh, 2000); },
+                           state && state.scanning ? 2000 : 10000);
+    }
+
+    $('bt-power').addEventListener('change', async e => {
+        const r = await api('/api/bluetooth/power', { on: e.target.checked });
+        say(r.message, r.success ? 'ok' : 'error');
+        refresh();
+    });
+    $('bt-scan').addEventListener('click', async () => {
+        const r = await api('/api/bluetooth/scan', { duration: 12 });
+        say(r.message, r.success ? 'ok' : 'error');
+        refresh();
+    });
+
+    refresh();
+})();
+</script>
+{% endblock %}

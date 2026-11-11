@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+venv/
+.venv/
+
+# Runtime data (never commit: contains users, password hashes and the session secret)
+database/
+logs/
+backups/
+.server.pid
+
+# Audio: keep the notification chime, skip generated/uploaded content
+audio/*
+!audio/notifications/
+audio/recordings/
+audio/generated/
+audio/uploads/
+
+# Large downloadable assets (fetch with install_piper_binary.py / download_voices.py)
+piper/
+voices/*
+!voices/voices.json
+
+# Large media
+*.mp4
+
+# Office temp files
+~*.tmp
+~$*

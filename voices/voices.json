@@ -1,0 +1,58 @@
+{
+  "voices": {
+    "piper:en_GB-alan-medium": {
+      "display_name": "Ryan \u2014 English (UK) Neural Male Voice",
+      "engine": "piper",
+      "gender": "Male",
+      "language": "en-GB"
+    },
+    "piper:en_GB-alba-medium": {
+      "display_name": "Blessica \u2014 Filipino (Tagalog) Neural Female Voice",
+      "engine": "piper",
+      "gender": "Female",
+      "language": "fil-PH"
+    },
+    "piper:en_GB-cori-medium": {
+      "display_name": "Sonia \u2014 English (UK) Neural Female Voice",
+      "engine": "piper",
+      "gender": "Female",
+      "language": "en-GB"
+    },
+    "piper:en_US-amy-medium": {
+      "display_name": "Jenny \u2014 English (US) Neural Female Voice",
+      "engine": "piper",
+      "gender": "Female",
+      "language": "en-US"
+    },
+    "piper:en_US-bryce-medium": {
+      "display_name": "Angelo \u2014 Filipino (Tagalog) Neural Male Voice",
+      "engine": "piper",
+      "gender": "Male",
+      "language": "fil-PH"
+    },
+    "piper:en_US-joe-medium": {
+      "display_name": "James \u2014 English (Philippines) Neural Male Voice",
+      "engine": "piper",
+      "gender": "Male",
+      "language": "en-PH"
+    },
+    "piper:en_US-kristin-medium": {
+      "display_name": "Rosa \u2014 English (Philippines) Neural Female Voice",
+      "engine": "piper",
+      "gender": "Female",
+      "language": "en-PH"
+    },
+    "piper:en_US-lessac-medium": {
+      "display_name": "Aria \u2014 English (US) Neural Female Voice",
+      "engine": "piper",
+      "gender": "Female",
+      "language": "en-US"
+    },
+    "piper:en_US-ryan-high": {
+      "display_name": "Guy \u2014 English (US) Neural Male Voice",
+      "engine": "piper",
+      "gender": "Male",
+      "language": "en-US"
+    }
+  }
+}

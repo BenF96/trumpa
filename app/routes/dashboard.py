@@ -1,0 +1,154 @@
+import os
+import shutil
+import time
+import psutil
+from datetime import datetime
+from flask import Blueprint, render_template, jsonify, current_app
+from sqlalchemy import func
+from app.models import db, Announcement, Schedule, Log, Recording, AnnouncementSequence, TTSAnnouncement
+from app.audio.player import audio_player
+
+dashboard_bp = Blueprint('dashboard', __name__)
+
+def get_disk_usage():
+    try:
+        base_dir = current_app.config['BASE_DIR'] if current_app else "."
+        total, used, free = shutil.disk_usage(base_dir)
+        return {
+            'total_gb': round(total / (1024 ** 3), 1),
+            'used_gb': round(used / (1024 ** 3), 1),
+            'free_gb': round(free / (1024 ** 3), 1),
+            'percent': round((used / total) * 100, 1)
+        }
+    except Exception:
+        return {'total_gb': 0.0, 'used_gb': 0.0, 'free_gb': 0.0, 'percent': 0.0}
+
+def get_system_uptime():
+    try:
+        boot_time = psutil.boot_time()
+        uptime_seconds = int(time.time() - boot_time)
+        days = uptime_seconds // 86400
+        hours = (uptime_seconds % 86400) // 3600
+        minutes = (uptime_seconds % 3600) // 60
+        if days > 0:
+            return f"{days}d, {hours}h {minutes}m"
+        elif hours > 0:
+            return f"{hours}h {minutes}m"
+        else:
+            return f"{minutes}m"
+    except Exception:
+        return "N/A"
+
+def get_category_distribution():
+    categories = ['General', 'Emergency', 'Daily Routine', 'Event', 'Safety', 'Custom']
+    counts_query = db.session.query(
+        Announcement.category, func.count(Announcement.id)
+    ).group_by(Announcement.category).all()
+    counts_dict = dict(counts_query)
+    
+    labels = categories
+    values = [counts_dict.get(cat, 0) for cat in categories]
+    return labels, values
+
+@dashboard_bp.route('/')
+def index():
+    total_announcements = Announcement.query.count()
+    active_schedules_count = (
+        Schedule.query.filter_by(enabled=True).count() +
+        AnnouncementSequence.query.filter_by(status=AnnouncementSequence.STATUS_SCHEDULED).count() +
+        TTSAnnouncement.query.filter_by(status=TTSAnnouncement.STATUS_SCHEDULED).count()
+    )
+    total_recordings = Recording.query.count()
+    disk = get_disk_usage()
+
+    # Combine upcoming active schedules from standard, sequence, and TTS schedules
+    standard_schedules = Schedule.query.filter_by(enabled=True).all()
+    sequence_schedules = AnnouncementSequence.query.filter_by(status=AnnouncementSequence.STATUS_SCHEDULED).all()
+    tts_schedules = TTSAnnouncement.query.filter_by(status=TTSAnnouncement.STATUS_SCHEDULED).all()
+
+    upcoming_schedules = []
+
+    for s in standard_schedules:
+        ann_title = s.announcement.title if s.announcement else 'Unknown Audio'
+        audio_file = s.announcement.audio_file if s.announcement else ''
+        upcoming_schedules.append({
+            'item_type': 'Audio',
+            'title': ann_title,
+            'category': s.announcement.category if s.announcement else 'General',
+            'repeat_type': s.repeat_type,
+            'schedule_time': s.schedule_time[:5] if s.schedule_time else '00:00',
+            'schedule_date': s.schedule_date or 'Everyday',
+            'announcement': s.announcement,
+            'ann_id': s.announcement_id if s.announcement else None,
+            'ann_file': audio_file,
+        })
+
+    for seq in sequence_schedules:
+        upcoming_schedules.append({
+            'item_type': 'Sequence',
+            'title': seq.name,
+            'category': 'Sequence',
+            'repeat_type': seq.repeat_type or 'Daily',
+            'schedule_time': seq.schedule_time[:5] if seq.schedule_time else '00:00',
+            'schedule_date': seq.schedule_date or 'Everyday',
+            'seq_id': seq.id,
+            'item_count': seq.item_count,
+            'total_duration': seq.total_duration,
+        })
+
+    for tts in tts_schedules:
+        upcoming_schedules.append({
+            'item_type': 'TTS',
+            'title': tts.title,
+            'category': 'TTS',
+            'repeat_type': tts.repeat_type or 'Daily',
+            'schedule_time': tts.schedule_time[:5] if tts.schedule_time else '00:00',
+            'schedule_date': tts.schedule_date or 'Everyday',
+            'tts_id': tts.id,
+        })
+
+    upcoming_schedules.sort(key=lambda x: x['schedule_time'])
+    upcoming_schedules = upcoming_schedules[:5]
+
+    recent_logs = Log.query.order_by(Log.created_at.desc()).limit(8).all()
+    player_status = audio_player.get_status()
+    uptime = get_system_uptime()
+    cat_labels, cat_values = get_category_distribution()
+
+    return render_template(
+        'dashboard.html',
+        total_announcements=total_announcements,
+        active_schedules_count=active_schedules_count,
+        total_recordings=total_recordings,
+        disk=disk,
+        upcoming_schedules=upcoming_schedules,
+        recent_logs=recent_logs,
+        player_status=player_status,
+        uptime=uptime,
+        category_labels=cat_labels,
+        category_values=cat_values,
+        now=datetime.now()
+    )
+
+@dashboard_bp.route('/stats/system')
+def system_stats():
+    disk = get_disk_usage()
+    cpu_percent = psutil.cpu_percent(interval=None) if hasattr(psutil, 'cpu_percent') else 0.0
+    memory = psutil.virtual_memory() if hasattr(psutil, 'virtual_memory') else None
+    mem_percent = memory.percent if memory else 0.0
+
+    player_status = audio_player.get_status()
+    cat_labels, cat_values = get_category_distribution()
+
+    return jsonify({
+        'cpu_percent': cpu_percent,
+        'mem_percent': mem_percent,
+        'disk_used': disk['used_gb'],
+        'disk_total': disk['total_gb'],
+        'disk_free': disk['free_gb'],
+        'disk_percent': disk['percent'],
+        'player': player_status,
+        'category_labels': cat_labels,
+        'category_values': cat_values,
+        'uptime': get_system_uptime()
+    })

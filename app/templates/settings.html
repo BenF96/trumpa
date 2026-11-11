@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block header_title %}System Configuration{% endblock %}
+
+{% block content %}
+<div class="row g-4 justify-content-center">
+    <!-- System Hardware & Audio Settings -->
+    <div class="col-lg-8">
+        <form method="POST" action="{{ url_for('settings.index') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+            <!-- Audio & Hardware Card -->
+            <div class="card-custom mb-4">
+                <h6 class="m-0 font-weight-bold mb-4 text-white">
+                    <i class="fas fa-sliders-h me-2 text-primary"></i> Audio & Hardware Preferences
+                </h6>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Default Audio Volume (0 - 100%)</label>
+                    <div class="d-flex align-items-center gap-3">
+                        <input type="range" name="default_volume" class="form-range player-slider" min="0" max="100" value="{{ settings.default_volume }}" oninput="document.getElementById('vol-display').innerText = this.value + '%'">
+                        <span id="vol-display" class="fw-bold text-info" style="min-width: 45px;">{{ settings.default_volume }}%</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Audio Input Device (USB Microphone / Soundcard / HDMI Audio)</label>
+                    <select name="audio_input" class="form-select form-select-custom">
+                        {% for dev in input_devices %}
+                        <option value="{{ dev.id }}" {{ 'selected' if settings.audio_input == dev.id|string else '' }}>
+                            {% if dev.is_hdmi or 'hdmi' in dev.name|lower %}🖥️ [HDMI Audio] {% elif 'usb' in dev.name|lower %}🎙️ [USB Mic] {% elif 'soundcard' in dev.name|lower or 'card' in dev.name|lower or 'alsa' in dev.name|lower %}🎛️ [Soundcard] {% else %}🎤 {% endif %}{{ dev.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text text-muted small">
+                        Select Raspberry Pi USB microphone, hardware soundcard, or HDMI audio capture interface.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label small text-secondary mb-0">Audio Output Interface (Speaker / PA Hardware)</label>
+                        <button type="button" class="btn btn-sm btn-outline-info py-0 px-2" style="font-size: 0.75rem;" onclick="testHardwareOutput()" id="btn-test-output">
+                            <i class="fas fa-volume-up me-1"></i> Test Speaker Sound
+                        </button>
+                    </div>
+                    <select name="audio_output" id="audio_output" class="form-select form-select-custom">
+                        {% for out_dev in output_devices %}
+                        <option value="{{ out_dev.id }}" {{ 'selected' if settings.audio_output == out_dev.id else '' }}>
+                            {{ out_dev.display_name or out_dev.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text text-muted small">
+                        Select Bluetooth speaker (e.g. BT-WUZHI), HDMI, 3.5mm jack, or USB DAC.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">System Time Zone</label>
+                    <select name="timezone" class="form-select form-select-custom">
+                        <option value="Asia/Manila" {{ 'selected' if settings.timezone == 'Asia/Manila' else '' }}>Asia/Manila (PHT)</option>
+                        <option value="UTC" {{ 'selected' if settings.timezone == 'UTC' else '' }}>UTC</option>
+                        <option value="America/New_York" {{ 'selected' if settings.timezone == 'America/New_York' else '' }}>America/New_York (EST)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Notification Chime & Alert Bell Settings Card -->
+            <div class="card-custom mb-4">
+                <h6 class="m-0 font-weight-bold mb-3 text-white">
+                    <i class="fas fa-bell me-2 text-warning"></i> Notification Chime & Alert Bell
+                </h6>
+                <p class="text-secondary small mb-4">
+                    Configure the automatic alert chime / bell tone that sounds before and after scheduled announcements and sequences.
+                </p>
+
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="chime_enabled" name="chime_enabled" {{ 'checked' if settings.chime_enabled == 'true' else '' }}>
+                    <label class="form-check-label fw-bold text-light" for="chime_enabled">
+                        Enable Automatic Notification Chime
+                    </label>
+                    <div class="form-text text-muted small">Plays an alert chime before and after announcements.</div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chime_before" name="chime_before" {{ 'checked' if settings.chime_before == 'true' else '' }}>
+                            <label class="form-check-label text-light" for="chime_before">
+                                <i class="fas fa-play-circle me-1 text-success"></i> Play Before Announcement (Intro)
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chime_after" name="chime_after" {{ 'checked' if settings.chime_after == 'true' else '' }}>
+                            <label class="form-check-label text-light" for="chime_after">
+                                <i class="fas fa-flag-checkered me-1 text-info"></i> Play After Announcement (Outro)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small text-secondary">Notification Sound File</label>
+                    <div class="input-group">
+                        <select name="chime_file" id="chime_file" class="form-select form-select-custom">
+                            {% for opt in chime_options %}
+                            <option value="{{ opt }}" {{ 'selected' if settings.chime_file == opt else '' }}>
+                                {{ opt }}{{ ' (Default Ring)' if opt == 'ring_notification.mp3' else '' }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                        <button type="button" class="btn btn-outline-info" id="btn-preview-chime" onclick="testChimePlayback()">
+                            <i class="fas fa-volume-up me-1"></i> Preview Chime
+                        </button>
+                    </div>
+                    <div id="chime-audio-preview" class="mt-2" style="display: none;">
+                        <audio id="chime-audio-player" controls class="w-100"></audio>
+                    </div>
+                </div>
+
+                <div class="form-check form-switch mb-2">
+                    <input class="form-check-input" type="checkbox" id="chime_on_manual" name="chime_on_manual" {{ 'checked' if settings.chime_on_manual == 'true' else '' }}>
+                    <label class="form-check-label text-secondary small" for="chime_on_manual">
+                        Also apply notification chime to manually triggered announcements
+                    </label>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-lg w-100 mb-4 shadow">
+                <i class="fas fa-save me-2"></i> Save All Settings
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+function testHardwareOutput() {
+    const outSelect = document.getElementById('audio_output');
+    const selectedDevice = outSelect ? outSelect.value : 'Default Output';
+    const chimeSelect = document.getElementById('chime_file');
+    const selectedChime = chimeSelect ? chimeSelect.value : 'ring_notification.mp3';
+    const btn = document.getElementById('btn-test-output');
+
+    if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i> Testing...';
+    }
+
+    const csrfToken = document.querySelector('input[name="csrf_token"]')?.value || '';
+
+    fetch('/api/player/test-output', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrfToken
+        },
+        body: JSON.stringify({
+            device_id: selectedDevice,
+            chime_file: selectedChime
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-check text-success me-1"></i> Playing!';
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-volume-up me-1"></i> Test Speaker Sound';
+            }, 3000);
+        }
+    })
+    .catch(err => {
+        console.error('Error testing output:', err);
+        if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fas fa-exclamation-triangle text-danger me-1"></i> Failed';
+            setTimeout(() => {
+                btn.innerHTML = '<i class="fas fa-volume-up me-1"></i> Test Speaker Sound';
+            }, 3000);
+        }
+    });
+}
+
+function testChimePlayback() {
+    const chimeSelect = document.getElementById('chime_file');
+    const selectedFile = chimeSelect ? chimeSelect.value : 'ring_notification.mp3';
+    const previewContainer = document.getElementById('chime-audio-preview');
+    const audioPlayer = document.getElementById('chime-audio-player');
+    
+    if (audioPlayer && previewContainer) {
+        audioPlayer.src = `/audio/file/notifications/${encodeURIComponent(selectedFile)}`;
+        previewContainer.style.display = 'block';
+        audioPlayer.play().catch(e => {
+            // If not found in notifications, try uploads
+            audioPlayer.src = `/audio/file/uploads/${encodeURIComponent(selectedFile)}`;
+            audioPlayer.play().catch(err => console.log('Audio playback error:', err));
+        });
+    }
+}
+</script>
+{% endblock %}
