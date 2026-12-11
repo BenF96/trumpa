@@ -6,6 +6,8 @@ schedules_bp = Blueprint('schedules', __name__)
 
 DAYS_OF_WEEK = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 REPEAT_TYPES = SCHEDULE_REPEAT_TYPES
+FREQUENCY_FILTERS = ('Once', 'Daily', 'Weekly', 'Monthly')
+STATUS_FILTERS = ('Active', 'Disabled')
 
 
 def _log(event_type, description):
@@ -52,17 +54,26 @@ def _validated_or_flash(repeat_type, schedule_date, schedule_time, suffix=' Chan
     return clean
 
 
+def _frequency_of(repeat_type):
+    """Groups stored repeat types for the frequency filter ('Specific Date' and 'None' are one-offs)."""
+    if repeat_type in ('Specific Date', 'None', None, ''):
+        return 'Once'
+    return repeat_type
+
+
 @schedules_bp.route('/schedules', methods=['GET'])
 def index():
     # 1. Standard Audio Announcement Schedules
     standard_schedules = Schedule.query.all()
-    # 2. Announcement Sequence Schedules
-    sequence_schedules = AnnouncementSequence.query.filter_by(
-        status=AnnouncementSequence.STATUS_SCHEDULED
+    # 2. Announcement Sequence Schedules (disabled ones keep their time, so list them too)
+    sequence_schedules = AnnouncementSequence.query.filter(
+        AnnouncementSequence.status != AnnouncementSequence.STATUS_ARCHIVED,
+        AnnouncementSequence.schedule_time.isnot(None)
     ).all()
     # 3. TTS Announcement Schedules
-    tts_schedules = TTSAnnouncement.query.filter_by(
-        status=TTSAnnouncement.STATUS_SCHEDULED
+    tts_schedules = TTSAnnouncement.query.filter(
+        TTSAnnouncement.status != TTSAnnouncement.STATUS_ARCHIVED,
+        TTSAnnouncement.schedule_time.isnot(None)
     ).all()
 
     unified_schedules = []
@@ -96,7 +107,7 @@ def index():
             'repeat_type': seq.repeat_type or 'Daily',
             'schedule_date': seq.schedule_date or 'Everyday',
             'schedule_time': seq.schedule_time[:5] if seq.schedule_time else '00:00',
-            'enabled': True,
+            'enabled': seq.status == AnnouncementSequence.STATUS_SCHEDULED,
             'last_played': seq.last_played,
             'toggle_url': url_for('schedules.toggle_item', item_type='seq', id=seq.id),
             'edit_url': url_for('schedules.edit_item', item_type='seq', id=seq.id),
@@ -113,12 +124,26 @@ def index():
             'repeat_type': tts.repeat_type or 'Daily',
             'schedule_date': tts.schedule_date or 'Everyday',
             'schedule_time': tts.schedule_time[:5] if tts.schedule_time else '00:00',
-            'enabled': True,
+            'enabled': tts.status == TTSAnnouncement.STATUS_SCHEDULED,
             'last_played': tts.last_played,
             'toggle_url': url_for('schedules.toggle_item', item_type='tts', id=tts.id),
             'edit_url': url_for('schedules.edit_item', item_type='tts', id=tts.id),
             'delete_url': url_for('schedules.delete_item', item_type='tts', id=tts.id),
         })
+
+    # Frequency / status filters
+    total_count = len(unified_schedules)
+    frequency_filter = request.args.get('frequency', '').strip()
+    status_filter = request.args.get('status', '').strip()
+    if frequency_filter not in FREQUENCY_FILTERS:
+        frequency_filter = ''
+    if status_filter not in STATUS_FILTERS:
+        status_filter = ''
+    if frequency_filter:
+        unified_schedules = [s for s in unified_schedules if _frequency_of(s['repeat_type']) == frequency_filter]
+    if status_filter:
+        want_enabled = status_filter == 'Active'
+        unified_schedules = [s for s in unified_schedules if bool(s['enabled']) == want_enabled]
 
     # Sort unified schedules by schedule_time
     unified_schedules.sort(key=lambda x: x['schedule_time'])
@@ -139,7 +164,13 @@ def index():
         sequences=sequences_list,
         tts_announcements=tts_list,
         days_of_week=DAYS_OF_WEEK,
-        repeat_types=REPEAT_TYPES
+        repeat_types=REPEAT_TYPES,
+        frequency_filters=FREQUENCY_FILTERS,
+        status_filters=STATUS_FILTERS,
+        selected_frequency=frequency_filter,
+        selected_status=status_filter,
+        filters_active=bool(frequency_filter or status_filter),
+        total_count=total_count
     )
 
 

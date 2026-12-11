@@ -15,6 +15,33 @@
         </button>
     </div>
 
+    <!-- Frequency & Status Filters -->
+    <form method="GET" action="{{ url_for('schedules.index') }}" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-1">
+            <label for="sched-filter-frequency" class="small text-secondary text-nowrap mb-0">Frequency</label>
+            <select id="sched-filter-frequency" name="frequency" class="form-select form-select-custom" style="min-width: 140px;" onchange="this.form.submit()">
+                <option value="">All Frequencies</option>
+                {% for f in frequency_filters %}
+                <option value="{{ f }}" {{ 'selected' if selected_frequency == f else '' }}>{{ f }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="d-flex align-items-center gap-1">
+            <label for="sched-filter-status" class="small text-secondary text-nowrap mb-0">Status</label>
+            <select id="sched-filter-status" name="status" class="form-select form-select-custom" style="min-width: 130px;" onchange="this.form.submit()">
+                <option value="">All Statuses</option>
+                {% for st in status_filters %}
+                <option value="{{ st }}" {{ 'selected' if selected_status == st else '' }}>{{ st }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <noscript><button type="submit" class="btn btn-secondary"><i class="fas fa-filter me-1"></i> Filter</button></noscript>
+        {% if filters_active %}
+        <a href="{{ url_for('schedules.index') }}" class="btn btn-outline-secondary text-nowrap" title="Clear filters"><i class="fas fa-times me-1"></i> Clear</a>
+        <span class="small text-secondary">Showing {{ schedules|length }} of {{ total_count }} schedules</span>
+        {% endif %}
+    </form>
+
     {% if schedules %}
     <div class="table-responsive">
         <table class="table table-custom align-middle">
@@ -89,7 +116,11 @@
     <div class="text-center py-5 text-secondary">
         <i class="far fa-calendar-alt fa-3x mb-3 opacity-50 d-block"></i>
         <h5>No schedules found</h5>
+        {% if filters_active %}
+        <p class="small">No schedules match these filters. <a href="{{ url_for('schedules.index') }}">Clear filters</a> to see all of them.</p>
+        {% else %}
         <p class="small">Click "Add New Schedule" to configure automatic announcement playback.</p>
+        {% endif %}
     </div>
     {% endif %}
 </div>

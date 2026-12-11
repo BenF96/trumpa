@@ -683,3 +683,80 @@ def test_engine_skips_item_due_while_another_is_still_playing(app, monkeypatch):
         assert Log.query.filter(Log.description.like('Schedule Skipped%')).count() == 1
         # after it finishes, the next item plays
         assert scheduler_engine._claim_slot(start + timedelta(minutes=6), 'ann_2', 'Other', 10)
+
+
+# ---------------------------------------------------------------------------
+# Schedule list filters: frequency and status
+# ---------------------------------------------------------------------------
+
+def _seed_filter_schedules(app):
+    from app.models import AnnouncementSequence, TTSAnnouncement
+    with app.app_context():
+        anns = [Announcement(title=t, audio_file=f'{t}.wav') for t in
+                ('Daily On', 'Weekly Off', 'Once Legacy')]
+        db.session.add_all(anns)
+        db.session.flush()
+        db.session.add_all([
+            Schedule(announcement_id=anns[0].id, repeat_type='Daily', schedule_time='06:00', enabled=True),
+            Schedule(announcement_id=anns[1].id, repeat_type='Weekly', schedule_date='Monday',
+                     schedule_time='06:10', enabled=False),
+            Schedule(announcement_id=anns[2].id, repeat_type='Specific Date', schedule_date='2099-02-02',
+                     schedule_time='06:20', enabled=True),
+        ])
+        seq = AnnouncementSequence(name='Paused Monthly Seq')
+        seq.status = AnnouncementSequence.STATUS_DRAFT
+        seq.repeat_type, seq.schedule_date, seq.schedule_time = 'Monthly', '15', '06:30'
+        tts = TTSAnnouncement(title='Active Daily TTS', announcement_text='hello')
+        tts.status = TTSAnnouncement.STATUS_SCHEDULED
+        tts.repeat_type, tts.schedule_time = 'Daily', '06:40'
+        db.session.add_all([seq, tts])
+        db.session.commit()
+
+
+ALL_TITLES = (b'Daily On', b'Weekly Off', b'Once Legacy', b'Paused Monthly Seq', b'Active Daily TTS')
+
+
+def _shown(res):
+    """Titles listed in the schedule table (the Add dialog lists every item regardless)."""
+    html = res.data
+    start = html.find(b'<tbody>')
+    table = html[start:html.find(b'</tbody>', start)] if start != -1 else b''
+    return {t for t in ALL_TITLES if t in table}
+
+
+def test_schedule_list_shows_disabled_sequences_and_tts(auth_client, app):
+    _seed_filter_schedules(app)
+    res = auth_client.get('/schedules')
+    assert _shown(res) == set(ALL_TITLES)
+
+
+def test_filter_schedules_by_frequency(auth_client, app):
+    _seed_filter_schedules(app)
+    assert _shown(auth_client.get('/schedules?frequency=Daily')) == {b'Daily On', b'Active Daily TTS'}
+    # 'Specific Date' counts as a one-off
+    assert _shown(auth_client.get('/schedules?frequency=Once')) == {b'Once Legacy'}
+    assert _shown(auth_client.get('/schedules?frequency=Monthly')) == {b'Paused Monthly Seq'}
+
+
+def test_filter_schedules_by_status(auth_client, app):
+    _seed_filter_schedules(app)
+    assert _shown(auth_client.get('/schedules?status=Active')) == {b'Daily On', b'Once Legacy', b'Active Daily TTS'}
+    assert _shown(auth_client.get('/schedules?status=Disabled')) == {b'Weekly Off', b'Paused Monthly Seq'}
+
+
+def test_filter_schedules_combined_and_empty(auth_client, app):
+    _seed_filter_schedules(app)
+    res = auth_client.get('/schedules?frequency=Daily&status=Disabled')
+    assert _shown(res) == set()
+    assert b'No schedules match these filters' in res.data
+    res = auth_client.get('/schedules?frequency=Weekly&status=Disabled')
+    assert _shown(res) == {b'Weekly Off'}
+    assert b'Showing 1 of 5 schedules' in res.data
+
+
+def test_unknown_filter_values_are_ignored(auth_client, app):
+    _seed_filter_schedules(app)
+    res = auth_client.get('/schedules?frequency=Hourly&status=Maybe')
+    assert res.status_code == 200
+    assert _shown(res) == set(ALL_TITLES)
+
