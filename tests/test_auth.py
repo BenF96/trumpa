@@ -41,3 +41,7 @@ def test_login_page_has_plain_hints_and_show_password(client):
     # Password starts hidden, with a Show toggle
     assert b'type="password" class="form-control" id="password"' in html
     assert b'id="toggle-password"' in html
+    # Browsers are told not to fill in saved credentials
+    assert b'autocomplete="new-password"' in html
+    assert b'autocomplete="current-password"' not in html
+    assert b'autocomplete="username"' not in html
