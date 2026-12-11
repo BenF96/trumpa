@@ -1,4 +1,5 @@
 import os
+from datetime import datetime, timedelta
 from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
 from werkzeug.utils import secure_filename
 from app.models import db, Announcement, Log, Schedule, TTSAnnouncement
@@ -7,10 +8,24 @@ from app.audio.paths import resolve_audio_path
 
 announcements_bp = Blueprint('announcements', __name__)
 
+def _parse_date_range(raw_from, raw_to):
+    """Reads the YYYY-MM-DD From/To filter values; ignores bad ones and swaps a reversed range."""
+    def parse(raw):
+        try:
+            return datetime.strptime((raw or '').strip(), '%Y-%m-%d').date()
+        except ValueError:
+            return None
+    date_from, date_to = parse(raw_from), parse(raw_to)
+    if date_from and date_to and date_from > date_to:
+        date_from, date_to = date_to, date_from
+    return date_from, date_to
+
+
 @announcements_bp.route('/announcements', methods=['GET'])
 def index():
     search_query = request.args.get('search', '').strip()
     category_filter = request.args.get('category', '').strip()
+    date_from, date_to = _parse_date_range(request.args.get('date_from'), request.args.get('date_to'))
 
     query = Announcement.query
 
@@ -21,6 +36,11 @@ def index():
         )
     if category_filter and category_filter != 'All':
         query = query.filter_by(category=category_filter)
+    if date_from:
+        query = query.filter(Announcement.created_at >= datetime.combine(date_from, datetime.min.time()))
+    if date_to:
+        # Inclusive: everything created on the "to" day counts
+        query = query.filter(Announcement.created_at < datetime.combine(date_to + timedelta(days=1), datetime.min.time()))
 
     announcements_list = query.order_by(Announcement.created_at.desc()).all()
 
@@ -54,7 +74,10 @@ def index():
         audio_files=audio_files,
         categories=categories,
         search_query=search_query,
-        selected_category=category_filter
+        selected_category=category_filter,
+        date_from=date_from.isoformat() if date_from else '',
+        date_to=date_to.isoformat() if date_to else '',
+        filters_active=bool(search_query or (category_filter and category_filter != 'All') or date_from or date_to)
     )
 
 @announcements_bp.route('/announcements/create', methods=['POST'])

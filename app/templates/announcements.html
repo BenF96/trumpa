@@ -7,7 +7,7 @@
 <div class="card-custom mb-4">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <!-- Search & Filter Form -->
-        <form method="GET" action="{{ url_for('announcements.index') }}" class="d-flex flex-wrap flex-sm-nowrap align-items-center gap-2 flex-grow-1" style="max-width: 520px; min-width: 0;">
+        <form method="GET" action="{{ url_for('announcements.index') }}" class="d-flex flex-wrap align-items-center gap-2 flex-grow-1" style="max-width: 980px; min-width: 0;">
             <input type="text" name="search" class="form-control form-control-custom flex-grow-1" placeholder="Search announcement title or description..." value="{{ search_query }}" style="min-width: 180px;">
             <select name="category" class="form-select form-select-custom" style="min-width: 140px; max-width: 170px;" onchange="this.form.submit()">
                 <option value="All">All Categories</option>
@@ -15,7 +15,18 @@
                 <option value="{{ cat }}" {{ 'selected' if selected_category == cat else '' }}>{{ cat }}</option>
                 {% endfor %}
             </select>
-            <button type="submit" class="btn btn-secondary" title="Search"><i class="fas fa-search"></i></button>
+            <div class="d-flex align-items-center gap-1" title="Created from this date">
+                <label for="ann-date-from" class="small text-secondary text-nowrap mb-0">From</label>
+                <input type="date" id="ann-date-from" name="date_from" class="form-control form-control-custom" value="{{ date_from }}" max="{{ date_to }}" onchange="document.getElementById('ann-date-to').min = this.value" style="max-width: 160px;">
+            </div>
+            <div class="d-flex align-items-center gap-1" title="Created up to and including this date">
+                <label for="ann-date-to" class="small text-secondary text-nowrap mb-0">To</label>
+                <input type="date" id="ann-date-to" name="date_to" class="form-control form-control-custom" value="{{ date_to }}" min="{{ date_from }}" onchange="document.getElementById('ann-date-from').max = this.value" style="max-width: 160px;">
+            </div>
+            <button type="submit" class="btn btn-secondary text-nowrap" title="Apply filters"><i class="fas fa-filter me-1"></i> Filter</button>
+            {% if filters_active %}
+            <a href="{{ url_for('announcements.index') }}" class="btn btn-outline-secondary text-nowrap" title="Clear all filters"><i class="fas fa-times me-1"></i> Clear</a>
+            {% endif %}
         </form>
 
         <button class="btn btn-primary text-nowrap" data-bs-toggle="modal" data-bs-target="#createAnnouncementModal">
@@ -85,7 +96,11 @@
     <div class="text-center py-5 text-secondary">
         <i class="fas fa-bullhorn fa-3x mb-3 opacity-50 d-block"></i>
         <h5>No announcements found</h5>
+        {% if filters_active %}
+        <p class="small">No announcements match these filters. <a href="{{ url_for('announcements.index') }}">Clear filters</a> to see all of them.</p>
+        {% else %}
         <p class="small">Click "Create Announcement" to add your first public announcement.</p>
+        {% endif %}
     </div>
     {% endif %}
 </div>

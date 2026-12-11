@@ -48,3 +48,48 @@ def test_announcement_crud(auth_client, app):
     with app.app_context():
         ann = db.session.get(Announcement, ann_id)
         assert ann is None
+
+
+def _seed_dated(app):
+    from datetime import datetime
+    from app.models import db, Announcement
+    with app.app_context():
+        for title, created in (('Nov Notice', datetime(2026, 11, 3, 9, 0)),
+                               ('Dec Morning', datetime(2026, 12, 1, 0, 0)),
+                               ('Dec Evening', datetime(2026, 12, 1, 23, 59)),
+                               ('Dec Later', datetime(2026, 12, 10, 12, 0))):
+            ann = Announcement(title=title, audio_file=f'{title}.wav')
+            ann.created_at = created
+            db.session.add(ann)
+        db.session.commit()
+
+
+def test_filter_announcements_by_date_range(auth_client, app):
+    _seed_dated(app)
+    res = auth_client.get('/announcements?date_from=2026-12-01&date_to=2026-12-01')
+    assert b'Dec Morning' in res.data and b'Dec Evening' in res.data   # whole "to" day included
+    assert b'Nov Notice' not in res.data and b'Dec Later' not in res.data
+    assert b'Clear' in res.data
+
+    res = auth_client.get('/announcements?date_from=2026-12-02')
+    assert b'Dec Later' in res.data and b'Dec Morning' not in res.data
+
+    res = auth_client.get('/announcements?date_to=2026-11-30')
+    assert b'Nov Notice' in res.data and b'Dec Morning' not in res.data
+
+
+def test_date_filter_handles_reversed_and_bad_dates(auth_client, app):
+    _seed_dated(app)
+    # Reversed range is swapped
+    res = auth_client.get('/announcements?date_from=2026-12-31&date_to=2026-12-02')
+    assert b'Dec Later' in res.data and b'Dec Morning' not in res.data
+    # Bad date is ignored instead of erroring
+    res = auth_client.get('/announcements?date_from=not-a-date')
+    assert res.status_code == 200
+    assert b'Nov Notice' in res.data and b'Dec Later' in res.data
+
+
+def test_date_filter_combines_with_category_and_empty_message(auth_client, app):
+    _seed_dated(app)
+    res = auth_client.get('/announcements?category=Emergency&date_from=2026-12-01')
+    assert b'No announcements match these filters' in res.data
