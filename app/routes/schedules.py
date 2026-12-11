@@ -1,6 +1,7 @@
 from datetime import datetime
 from flask import Blueprint, render_template, redirect, url_for, flash, request
-from app.models import db, Schedule, Announcement, AnnouncementSequence, TTSAnnouncement, Log
+from app.models import db, Schedule, Announcement, AnnouncementSequence, TTSAnnouncement, Log, normalize_schedule_slot, \
+    find_time_conflict, time_conflict_message
 
 schedules_bp = Blueprint('schedules', __name__)
 
@@ -11,6 +12,27 @@ REPEAT_TYPES = ('Once', 'Daily', 'Weekly', 'Monthly', 'Specific Date')
 def _log(event_type, description):
     db.session.add(Log(event_type=event_type, description=description))
     db.session.commit()
+
+
+def _same_slot(item, repeat_type, schedule_date, schedule_time):
+    """True if a sequence/TTS item is already scheduled with exactly this setup."""
+    return normalize_schedule_slot(item.repeat_type, item.schedule_date, item.schedule_time) == \
+        normalize_schedule_slot(repeat_type, schedule_date, schedule_time)
+
+
+def _duplicate_message(title, existing_slot):
+    repeat, date_str, time_str = existing_slot
+    when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+    return f"Duplicate schedule declined: '{title}' is already scheduled ({when})."
+
+
+def _reject_if_slot_taken(repeat_type, schedule_date, schedule_time, exclude=None, suffix=''):
+    """Flashes and returns True if another active schedule already plays at this time."""
+    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=exclude)
+    if conflict:
+        flash(time_conflict_message(conflict) + suffix, 'danger')
+        return True
+    return False
 
 
 @schedules_bp.route('/schedules', methods=['GET'])
@@ -155,6 +177,15 @@ def create():
             flash('Selected announcement sequence not found.', 'danger')
             return redirect(url_for('schedules.index'))
 
+        if seq.status == AnnouncementSequence.STATUS_SCHEDULED and \
+                _same_slot(seq, repeat_type, schedule_date, schedule_time):
+            flash(_duplicate_message(seq.name, normalize_schedule_slot(
+                seq.repeat_type, seq.schedule_date, seq.schedule_time)), 'danger')
+            return redirect(url_for('schedules.index'))
+
+        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time, exclude=('seq', seq.id)):
+            return redirect(url_for('schedules.index'))
+
         seq.repeat_type = repeat_type if repeat_type != 'Specific Date' else 'Once'
         seq.schedule_date = schedule_date
         seq.schedule_time = schedule_time[:5]
@@ -171,6 +202,15 @@ def create():
         tts = db.session.get(TTSAnnouncement, tts_id)
         if not tts:
             flash('Selected TTS announcement not found.', 'danger')
+            return redirect(url_for('schedules.index'))
+
+        if tts.status == TTSAnnouncement.STATUS_SCHEDULED and \
+                _same_slot(tts, repeat_type, schedule_date, schedule_time):
+            flash(_duplicate_message(tts.title, normalize_schedule_slot(
+                tts.repeat_type, tts.schedule_date, tts.schedule_time)), 'danger')
+            return redirect(url_for('schedules.index'))
+
+        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time, exclude=('tts', tts.id)):
             return redirect(url_for('schedules.index'))
 
         tts.repeat_type = repeat_type if repeat_type != 'Specific Date' else 'Once'
@@ -193,6 +233,17 @@ def create():
         ann = db.session.get(Announcement, ann_id)
         if not ann:
             flash('Selected audio announcement not found.', 'danger')
+            return redirect(url_for('schedules.index'))
+
+        duplicate = Schedule.find_duplicate(ann.id, repeat_type, schedule_date, schedule_time)
+        if duplicate:
+            msg = _duplicate_message(ann.title, duplicate.slot)
+            if not duplicate.enabled:
+                msg += ' Enable the existing (disabled) schedule instead.'
+            flash(msg, 'danger')
+            return redirect(url_for('schedules.index'))
+
+        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time):
             return redirect(url_for('schedules.index'))
 
         schedule = Schedule(
@@ -219,6 +270,9 @@ def toggle_item(id, item_type='ann'):
             seq.status = AnnouncementSequence.STATUS_DRAFT
             msg = f"Disabled schedule for sequence '{seq.name}'."
         else:
+            if _reject_if_slot_taken(seq.repeat_type, seq.schedule_date, seq.schedule_time,
+                                     exclude=('seq', seq.id), suffix=' Schedule left disabled.'):
+                return redirect(url_for('schedules.index'))
             seq.status = AnnouncementSequence.STATUS_SCHEDULED
             msg = f"Enabled schedule for sequence '{seq.name}' ({seq.schedule_summary})."
         db.session.commit()
@@ -230,6 +284,9 @@ def toggle_item(id, item_type='ann'):
             tts.status = 'Draft'
             msg = f"Disabled schedule for TTS announcement '{tts.title}'."
         else:
+            if _reject_if_slot_taken(tts.repeat_type, tts.schedule_date, tts.schedule_time,
+                                     exclude=('tts', tts.id), suffix=' Schedule left disabled.'):
+                return redirect(url_for('schedules.index'))
             tts.status = TTSAnnouncement.STATUS_SCHEDULED
             msg = f"Enabled schedule for TTS announcement '{tts.title}' ({tts.schedule_summary})."
         db.session.commit()
@@ -237,6 +294,10 @@ def toggle_item(id, item_type='ann'):
         flash(msg, 'info')
     else:
         schedule = Schedule.query.get_or_404(id)
+        if not schedule.enabled and _reject_if_slot_taken(
+                schedule.repeat_type, schedule.schedule_date, schedule.schedule_time,
+                exclude=('ann', schedule.id), suffix=' Schedule left disabled.'):
+            return redirect(url_for('schedules.index'))
         schedule.enabled = not schedule.enabled
         db.session.commit()
         status_str = "enabled" if schedule.enabled else "disabled"
@@ -266,6 +327,9 @@ def edit_item(id, item_type='ann'):
 
     if item_type == 'seq':
         seq = AnnouncementSequence.query.get_or_404(id)
+        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time or seq.schedule_time,
+                                 exclude=('seq', seq.id), suffix=' Changes were not saved.'):
+            return redirect(url_for('schedules.index'))
         seq.repeat_type = repeat_type if repeat_type != 'Specific Date' else 'Once'
         seq.schedule_date = schedule_date
         if schedule_time:
@@ -275,6 +339,9 @@ def edit_item(id, item_type='ann'):
         flash(f"Updated schedule for sequence '{seq.name}': {seq.schedule_summary}.", 'success')
     elif item_type == 'tts':
         tts = TTSAnnouncement.query.get_or_404(id)
+        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time or tts.schedule_time,
+                                 exclude=('tts', tts.id), suffix=' Changes were not saved.'):
+            return redirect(url_for('schedules.index'))
         tts.repeat_type = repeat_type if repeat_type != 'Specific Date' else 'Once'
         tts.schedule_date = schedule_date
         if schedule_time:
@@ -284,6 +351,18 @@ def edit_item(id, item_type='ann'):
         flash(f"Updated schedule for TTS announcement '{tts.title}': {tts.schedule_summary}.", 'success')
     else:
         schedule = Schedule.query.get_or_404(id)
+        new_time = schedule_time[:5] if schedule_time else schedule.schedule_time
+        duplicate = Schedule.find_duplicate(
+            schedule.announcement_id, repeat_type, schedule_date, new_time, exclude_id=schedule.id
+        )
+        if duplicate:
+            ann_title = schedule.announcement.title if schedule.announcement else f"ID {schedule.announcement_id}"
+            flash(_duplicate_message(ann_title, duplicate.slot) + ' Changes were not saved.', 'danger')
+            return redirect(url_for('schedules.index'))
+        if schedule.enabled and _reject_if_slot_taken(
+                repeat_type, schedule_date, new_time,
+                exclude=('ann', schedule.id), suffix=' Changes were not saved.'):
+            return redirect(url_for('schedules.index'))
         schedule.repeat_type = repeat_type
         if schedule_time:
             schedule.schedule_time = schedule_time[:5]

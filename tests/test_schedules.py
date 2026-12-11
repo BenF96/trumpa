@@ -170,3 +170,197 @@ def test_dashboard_includes_scheduled_sequences(auth_client, app):
     assert b'btn-play-sequence' in res.data
     assert f'data-seq-id="{seq_id}"'.encode('utf-8') in res.data
 
+
+
+def test_duplicate_audio_schedule_is_declined(auth_client, app):
+    with app.app_context():
+        ann = Announcement(title='Lunch Bell', audio_file='lunch.wav')
+        db.session.add(ann)
+        db.session.commit()
+        ann_id = ann.id
+
+    form = {'announcement_id': ann_id, 'repeat_type': 'Daily', 'schedule_time': '12:00'}
+    res = auth_client.post('/schedules/create', data=form, follow_redirects=True)
+    assert b'Schedule created successfully' in res.data
+
+    # Exact same setup, and an equivalent one written differently, are both declined.
+    for dup in (form, {**form, 'schedule_time': '12:00:00', 'schedule_date': '2026-01-01'}):
+        res = auth_client.post('/schedules/create', data=dup, follow_redirects=True)
+        assert b'Duplicate schedule declined' in res.data
+
+    with app.app_context():
+        assert Schedule.query.filter_by(announcement_id=ann_id).count() == 1
+
+    # A different time for the same announcement is still allowed.
+    res = auth_client.post('/schedules/create', data={**form, 'schedule_time': '12:30'}, follow_redirects=True)
+    assert b'Schedule created successfully' in res.data
+
+    # Weekly / Monthly: different day allowed, same day declined.
+    weekly = {'announcement_id': ann_id, 'repeat_type': 'Weekly', 'weekly_day': 'Monday', 'schedule_time': '07:00'}
+    assert b'created successfully' in auth_client.post('/schedules/create', data=weekly, follow_redirects=True).data
+    assert b'Duplicate schedule declined' in auth_client.post('/schedules/create', data=weekly, follow_redirects=True).data
+    assert b'created successfully' in auth_client.post(
+        '/schedules/create', data={**weekly, 'weekly_day': 'Tuesday'}, follow_redirects=True).data
+
+    with app.app_context():
+        assert Schedule.query.filter_by(announcement_id=ann_id).count() == 4
+
+
+def test_disabled_duplicate_is_still_declined(auth_client, app):
+    with app.app_context():
+        ann = Announcement(title='Fire Drill', audio_file='drill.wav')
+        db.session.add(ann)
+        db.session.flush()
+        db.session.add(Schedule(announcement_id=ann.id, repeat_type='Daily', schedule_time='09:00', enabled=False))
+        db.session.commit()
+        ann_id = ann.id
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': ann_id, 'repeat_type': 'Daily', 'schedule_time': '09:00'
+    }, follow_redirects=True)
+    assert b'Duplicate schedule declined' in res.data
+    assert b'Enable the existing' in res.data
+
+
+def test_edit_into_duplicate_is_declined(auth_client, app):
+    with app.app_context():
+        ann = Announcement(title='Dismissal', audio_file='dismiss.wav')
+        db.session.add(ann)
+        db.session.flush()
+        a = Schedule(announcement_id=ann.id, repeat_type='Daily', schedule_time='15:00')
+        b = Schedule(announcement_id=ann.id, repeat_type='Daily', schedule_time='16:00')
+        db.session.add_all([a, b])
+        db.session.commit()
+        b_id = b.id
+
+    res = auth_client.post(f'/schedules/edit/{b_id}', data={
+        'repeat_type': 'Daily', 'schedule_time': '15:00'
+    }, follow_redirects=True)
+    assert b'Duplicate schedule declined' in res.data
+    with app.app_context():
+        assert db.session.get(Schedule, b_id).schedule_time == '16:00'
+
+    # Saving a schedule with its own unchanged setup is not a duplicate.
+    res = auth_client.post(f'/schedules/edit/{b_id}', data={
+        'repeat_type': 'Daily', 'schedule_time': '16:00'
+    }, follow_redirects=True)
+    assert b'Schedule updated successfully' in res.data
+
+
+def test_duplicate_sequence_and_tts_schedule_declined(auth_client, app):
+    from app.models import AnnouncementSequence, AnnouncementSequenceItem, TTSAnnouncement
+
+    with app.app_context():
+        seq = AnnouncementSequence(name='Morning Assembly')
+        seq.items = [AnnouncementSequenceItem(item_order=1, item_type='Text-to-Speech', tts_text='Hello')]
+        tts = TTSAnnouncement(title='Rain Notice', announcement_text='Bring umbrellas.')
+        tts.status = TTSAnnouncement.STATUS_GENERATED
+        db.session.add_all([seq, tts])
+        db.session.commit()
+        keys = (f'seq_{seq.id}', f'tts_{tts.id}')
+
+    for key in keys:
+        form = {'target_key': key, 'repeat_type': 'Daily', 'schedule_time': '08:15'}
+        first = auth_client.post('/schedules/create', data=form, follow_redirects=True)
+        assert b'Duplicate schedule declined' not in first.data
+        second = auth_client.post('/schedules/create', data=form, follow_redirects=True)
+        assert b'Duplicate schedule declined' in second.data
+        # Rescheduling to a different time is allowed.
+        third = auth_client.post('/schedules/create', data={**form, 'schedule_time': '08:45'}, follow_redirects=True)
+        assert b'Duplicate schedule declined' not in third.data
+
+
+def test_studio_schedule_duplicate_returns_409(auth_client, app):
+    with app.app_context():
+        db.session.add(Announcement(title='Studio Clip', audio_file='studio_clip.wav'))
+        db.session.commit()
+
+    payload = {'filename': 'studio_clip.wav', 'schedule_time': '10:10', 'repeat_type': 'Daily'}
+    assert auth_client.post('/audio/studio/schedule', json=payload).status_code == 200
+    res = auth_client.post('/audio/studio/schedule', json=payload)
+    assert res.status_code == 409
+    assert 'Duplicate schedule declined' in res.get_json()['message']
+
+
+def test_different_announcements_cannot_share_a_time_slot(auth_client, app):
+    from app.models import AnnouncementSequence, AnnouncementSequenceItem, TTSAnnouncement
+
+    with app.app_context():
+        a = Announcement(title='Bell A', audio_file='a.wav')
+        b = Announcement(title='Bell B', audio_file='b.wav')
+        seq = AnnouncementSequence(name='Seq Clash')
+        seq.items = [AnnouncementSequenceItem(item_order=1, item_type='Text-to-Speech', tts_text='hi')]
+        tts = TTSAnnouncement(title='TTS Clash', announcement_text='hello')
+        tts.status = TTSAnnouncement.STATUS_GENERATED
+        db.session.add_all([a, b, seq, tts])
+        db.session.commit()
+        a_id, b_id, seq_id, tts_id = a.id, b.id, seq.id, tts.id
+
+    ok = auth_client.post('/schedules/create', data={
+        'announcement_id': a_id, 'repeat_type': 'Daily', 'schedule_time': '07:30'}, follow_redirects=True)
+    assert b'Schedule created successfully' in ok.data
+
+    # Daily 07:30 blocks every other item at 07:30, whatever its repeat pattern.
+    for data in (
+        {'announcement_id': b_id, 'repeat_type': 'Daily', 'schedule_time': '07:30'},
+        {'announcement_id': b_id, 'repeat_type': 'Weekly', 'weekly_day': 'Friday', 'schedule_time': '7:30'},
+        {'target_key': f'seq_{seq_id}', 'repeat_type': 'Monthly', 'monthly_day': '3', 'schedule_time': '07:30'},
+        {'target_key': f'tts_{tts_id}', 'repeat_type': 'Once', 'schedule_date': '2099-01-01', 'schedule_time': '07:30'},
+    ):
+        res = auth_client.post('/schedules/create', data=data, follow_redirects=True)
+        assert b'Time slot taken' in res.data, data
+
+    # A different minute is fine.
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': b_id, 'repeat_type': 'Daily', 'schedule_time': '07:31'}, follow_redirects=True)
+    assert b'Schedule created successfully' in res.data
+
+    # Sequences / TTS pages enforce it too.
+    res = auth_client.post(f'/sequences/schedule/{seq_id}', data={
+        'repeat_type': 'Daily', 'schedule_time': '07:31'}, follow_redirects=True)
+    assert b'Time slot taken' in res.data
+    with app.app_context():
+        assert db.session.get(AnnouncementSequence, seq_id).status != AnnouncementSequence.STATUS_SCHEDULED
+
+
+def test_non_overlapping_patterns_at_same_time_are_allowed(auth_client, app):
+    with app.app_context():
+        a = Announcement(title='Mon Bell', audio_file='m.wav')
+        b = Announcement(title='Tue Bell', audio_file='t.wav')
+        db.session.add_all([a, b])
+        db.session.commit()
+        a_id, b_id = a.id, b.id
+
+    for ann_id, day in ((a_id, 'Monday'), (b_id, 'Tuesday')):
+        res = auth_client.post('/schedules/create', data={
+            'announcement_id': ann_id, 'repeat_type': 'Weekly', 'weekly_day': day, 'schedule_time': '06:00'
+        }, follow_redirects=True)
+        assert b'Schedule created successfully' in res.data
+
+    # A one-off on a Monday at 06:00 clashes with the Monday bell; on a Wednesday it doesn't.
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': b_id, 'repeat_type': 'Once', 'schedule_date': '2099-01-05', 'schedule_time': '06:00'
+    }, follow_redirects=True)  # 2099-01-05 is a Monday
+    assert b'Time slot taken' in res.data
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': b_id, 'repeat_type': 'Once', 'schedule_date': '2099-01-07', 'schedule_time': '06:00'
+    }, follow_redirects=True)
+    assert b'Schedule created successfully' in res.data
+
+
+def test_reenabling_into_taken_slot_is_declined(auth_client, app):
+    with app.app_context():
+        a = Announcement(title='Old Bell', audio_file='o.wav')
+        b = Announcement(title='New Bell', audio_file='n.wav')
+        db.session.add_all([a, b])
+        db.session.flush()
+        old = Schedule(announcement_id=a.id, repeat_type='Daily', schedule_time='13:00', enabled=False)
+        new = Schedule(announcement_id=b.id, repeat_type='Daily', schedule_time='13:00', enabled=True)
+        db.session.add_all([old, new])
+        db.session.commit()
+        old_id = old.id
+
+    res = auth_client.post(f'/schedules/toggle/{old_id}', follow_redirects=True)
+    assert b'Time slot taken' in res.data
+    with app.app_context():
+        assert db.session.get(Schedule, old_id).enabled is False

@@ -13,7 +13,8 @@ from flask import (
     send_from_directory
 )
 
-from app.models import db, AnnouncementSequence, AnnouncementSequenceItem, Log, Announcement, Recording, Setting, TTSAnnouncement
+from app.models import db, AnnouncementSequence, AnnouncementSequenceItem, Log, Announcement, Recording, Setting, TTSAnnouncement, \
+    find_time_conflict, time_conflict_message
 from app.tts import voice_registry, sanitize_text, generate_speech, build_output_filename, TTSGenerationError
 from app.audio.player import AudioPlayerManager
 from app.audio.paths import resolve_audio_path, locate_audio_folder
@@ -265,6 +266,11 @@ def _apply_sequence_schedule(seq, repeat_type, schedule_date, schedule_time):
     else:  # Daily
         schedule_date = None
 
+    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time,
+                                  exclude=('seq', seq.id) if seq.id else None)
+    if conflict:
+        return time_conflict_message(conflict)
+
     seq.repeat_type = repeat_type
     seq.schedule_date = schedule_date
     seq.schedule_time = schedule_time[:5]
@@ -355,12 +361,13 @@ def edit(id):
         db.session.delete(old_item)
     seq.items = items
 
+    schedule_error = None
     schedule_now = request.form.get('schedule_now') == 'on'
     if schedule_now:
         repeat_type = request.form.get('repeat_type', 'Once').strip()
         schedule_date = (request.form.get('schedule_date') or '').strip()
         schedule_time = (request.form.get('schedule_time') or '').strip()
-        _apply_sequence_schedule(seq, repeat_type, schedule_date, schedule_time)
+        schedule_error = _apply_sequence_schedule(seq, repeat_type, schedule_date, schedule_time)
 
     db.session.commit()
     _log('Sequence', f"Announcement Sequence Updated - '{name}' ({len(items)} items).")
@@ -368,11 +375,15 @@ def edit(id):
     if request.is_json:
         return jsonify({
             'success': True,
-            'message': f"Sequence '{name}' updated successfully.",
+            'message': f"Sequence '{name}' updated successfully."
+                       + (f" Schedule not changed: {schedule_error}" if schedule_error else ''),
             'sequence': seq.to_dict()
         })
 
-    flash(f"Sequence '{name}' updated successfully.", 'success')
+    if schedule_error:
+        flash(f"Sequence '{name}' updated, but the schedule was not changed: {schedule_error}", 'warning')
+    else:
+        flash(f"Sequence '{name}' updated successfully.", 'success')
     return redirect(url_for('sequences.index'))
 
 

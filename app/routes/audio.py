@@ -4,7 +4,8 @@ import logging
 from flask import Blueprint, render_template, redirect, url_for, flash, request, send_from_directory, current_app, jsonify
 from werkzeug.utils import secure_filename
 from app import csrf
-from app.models import db, Recording, Announcement, Schedule, Log
+from app.models import db, Recording, Announcement, Schedule, Log, \
+    find_time_conflict, time_conflict_message
 from app.audio.player import AudioPlayerManager, audio_player
 from app.audio.paths import folder_path, resolve_audio_path, sync_recordings_with_disk
 from app.audio.recorder import audio_recorder
@@ -519,6 +520,19 @@ def studio_schedule():
         )
         db.session.add(ann)
         db.session.commit()
+
+    duplicate = Schedule.find_duplicate(ann.id, repeat_type, schedule_date, schedule_time)
+    if duplicate:
+        repeat, date_str, time_str = duplicate.slot
+        when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+        return jsonify({
+            'success': False,
+            'message': f"Duplicate schedule declined: '{ann.title}' is already scheduled ({when})."
+        }), 409
+
+    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time)
+    if conflict:
+        return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
 
     sched = Schedule(
         announcement_id=ann.id,

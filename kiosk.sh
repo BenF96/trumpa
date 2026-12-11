@@ -24,8 +24,14 @@ if ! command -v chromium-browser &> /dev/null; then
 fi
 
 # Launch Chromium in Kiosk Mode
+# Use a dedicated profile so the kiosk always opens its own fullscreen window
+# instead of becoming a tab in an already-running normal Chromium session.
+KIOSK_PROFILE="$HOME/.config/trumpa-kiosk"
+mkdir -p "$KIOSK_PROFILE"
+
 $CHROMIUM_CMD \
     --kiosk \
+    --user-data-dir="$KIOSK_PROFILE" \
     --noerrdialogs \
     --disable-infobars \
     --no-first-run \

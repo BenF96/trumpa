@@ -90,6 +90,40 @@ class Recording(db.Model):
         }
 
 
+def normalize_schedule_slot(repeat_type, schedule_date, schedule_time):
+    """
+    Reduces a schedule setup to a canonical (repeat_type, date, time) tuple so
+    that equivalent setups compare equal, e.g. '8:00' == '08:00:00',
+    'Specific Date' == 'Once', Monthly '05' == '5', Daily ignores any date.
+    """
+    repeat = (repeat_type or 'Once').strip() or 'Once'
+    if repeat in ('Specific Date', 'None'):
+        repeat = 'Once'
+
+    time_str = (schedule_time or '').strip()
+    try:
+        hh, mm = time_str.split(':')[:2]
+        time_str = f"{int(hh):02d}:{int(mm):02d}"
+    except (ValueError, TypeError):
+        time_str = time_str[:5]
+
+    date_str = (schedule_date or '').strip()
+    if repeat == 'Daily':
+        date_str = ''
+    elif repeat == 'Weekly':
+        date_str = date_str.capitalize()
+    elif repeat == 'Monthly':
+        try:
+            date_str = str(int(date_str))
+        except (ValueError, TypeError):
+            pass
+    elif repeat == 'Once' and not date_str:
+        # An undated one-off fires on the current day (see scheduler engine).
+        date_str = datetime.now().strftime('%Y-%m-%d')
+
+    return repeat, date_str, time_str
+
+
 class Schedule(db.Model):
     __tablename__ = 'schedules'
 
@@ -109,6 +143,22 @@ class Schedule(db.Model):
         self.repeat_type = repeat_type
         self.enabled = enabled
         self.last_played = last_played
+
+    @property
+    def slot(self):
+        return normalize_schedule_slot(self.repeat_type, self.schedule_date, self.schedule_time)
+
+    @classmethod
+    def find_duplicate(cls, announcement_id, repeat_type, schedule_date, schedule_time, exclude_id=None):
+        """Returns an existing schedule for this announcement with the same setup, or None."""
+        target = normalize_schedule_slot(repeat_type, schedule_date, schedule_time)
+        query = cls.query.filter_by(announcement_id=announcement_id)
+        if exclude_id is not None:
+            query = query.filter(cls.id != exclude_id)
+        for existing in query.all():
+            if existing.slot == target:
+                return existing
+        return None
 
     def to_dict(self):
         return {
@@ -419,3 +469,89 @@ class AnnouncementSequenceItem(db.Model):
             'duration': round(self.duration or 0.0, 1)
         }
 
+
+
+# ---------------------------------------------------------------------------
+# Cross-item time-slot conflicts
+# ---------------------------------------------------------------------------
+
+_WEEKDAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+
+
+def _slot_fires_on(slot, day):
+    """True if a normalized slot would fire on the given date."""
+    repeat, date_str, _ = slot
+    if repeat == 'Daily':
+        return True
+    if repeat == 'Weekly':
+        return _WEEKDAYS[day.weekday()] == date_str
+    if repeat == 'Monthly':
+        return str(day.day) == date_str
+    return day.strftime('%Y-%m-%d') == date_str  # Once
+
+
+def slots_overlap(a, b):
+    """True if two normalized slots can ever play at the same minute."""
+    if a[2] != b[2]:
+        return False
+    for one, other in ((a, b), (b, a)):
+        if one[0] == 'Once':
+            try:
+                day = datetime.strptime(one[1], '%Y-%m-%d').date()
+            except ValueError:
+                return True
+            return _slot_fires_on(other, day)
+    ra, da = a[0], a[1]
+    rb, dbb = b[0], b[1]
+    if 'Daily' in (ra, rb):
+        return True
+    if ra == rb:
+        return da == dbb
+    return True  # Weekly vs Monthly: some month day eventually lands on that weekday
+
+
+def _slot_is_live(slot):
+    """A one-off dated in the past will never fire again, so it can't clash."""
+    if slot[0] != 'Once':
+        return True
+    return slot[1] >= datetime.now().strftime('%Y-%m-%d')
+
+
+def find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=None):
+    """
+    Looks for any *active* schedule (audio, sequence or TTS) that would play at
+    the same time as the given setup. `exclude` is a (kind, id) tuple with kind
+    in 'ann' / 'seq' / 'tts' naming the item being edited.
+
+    Returns a dict describing the clashing schedule, or None.
+    """
+    target = normalize_schedule_slot(repeat_type, schedule_date, schedule_time)
+    if not _slot_is_live(target):
+        return None
+
+    candidates = []
+    for s in Schedule.query.filter_by(enabled=True).all():
+        title = s.announcement.title if s.announcement else f"Announcement #{s.announcement_id}"
+        candidates.append(('ann', s.id, 'Audio', title, s.slot))
+    for seq in AnnouncementSequence.query.filter_by(status=AnnouncementSequence.STATUS_SCHEDULED).all():
+        if seq.schedule_time:
+            candidates.append(('seq', seq.id, 'Sequence', seq.name,
+                               normalize_schedule_slot(seq.repeat_type, seq.schedule_date, seq.schedule_time)))
+    for tts in TTSAnnouncement.query.filter_by(status=TTSAnnouncement.STATUS_SCHEDULED).all():
+        if tts.schedule_time:
+            candidates.append(('tts', tts.id, 'TTS', tts.title,
+                               normalize_schedule_slot(tts.repeat_type, tts.schedule_date, tts.schedule_time)))
+
+    for kind, item_id, label, title, slot in candidates:
+        if exclude and (kind, item_id) == tuple(exclude):
+            continue
+        if _slot_is_live(slot) and slots_overlap(target, slot):
+            return {'kind': kind, 'id': item_id, 'label': label, 'title': title, 'slot': slot}
+    return None
+
+
+def time_conflict_message(conflict):
+    repeat, date_str, time_str = conflict['slot']
+    when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+    return (f"Time slot taken: {conflict['label']} '{conflict['title']}' is already scheduled "
+            f"({when}). Choose a different time.")
