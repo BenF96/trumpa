@@ -15,8 +15,26 @@
         </button>
     </div>
 
-    <!-- Frequency & Status Filters -->
+    <!-- Type, Category, Frequency & Status Filters -->
     <form method="GET" action="{{ url_for('schedules.index') }}" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-1">
+            <label for="sched-filter-type" class="small text-secondary text-nowrap mb-0">Type</label>
+            <select id="sched-filter-type" name="type" class="form-select form-select-custom" style="min-width: 120px;" onchange="this.form.submit()">
+                <option value="">All Types</option>
+                {% for t in type_filters %}
+                <option value="{{ t }}" {{ 'selected' if selected_type == t else '' }}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="d-flex align-items-center gap-1" title="Announcement category (audio schedules only)">
+            <label for="sched-filter-category" class="small text-secondary text-nowrap mb-0">Category</label>
+            <select id="sched-filter-category" name="category" class="form-select form-select-custom" style="min-width: 150px;" onchange="this.form.submit()">
+                <option value="">All Categories</option>
+                {% for c in category_filters %}
+                <option value="{{ c }}" {{ 'selected' if selected_category == c else '' }}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </div>
         <div class="d-flex align-items-center gap-1">
             <label for="sched-filter-frequency" class="small text-secondary text-nowrap mb-0">Frequency</label>
             <select id="sched-filter-frequency" name="frequency" class="form-select form-select-custom" style="min-width: 140px;" onchange="this.form.submit()">
@@ -67,6 +85,9 @@
                         <span class="badge bg-info text-dark"><i class="fas fa-comment-dots me-1"></i> TTS</span>
                         {% else %}
                         <span class="badge bg-success"><i class="fas fa-music me-1"></i> AUDIO</span>
+                        {% if sched.category %}
+                        <div class="small text-secondary mt-1">{{ sched.category }}</div>
+                        {% endif %}
                         {% endif %}
                     </td>
                     <td data-label="Scheduled Item">

@@ -8,6 +8,8 @@ DAYS_OF_WEEK = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturda
 REPEAT_TYPES = SCHEDULE_REPEAT_TYPES
 FREQUENCY_FILTERS = ('Once', 'Daily', 'Weekly', 'Monthly')
 STATUS_FILTERS = ('Active', 'Disabled')
+TYPE_FILTERS = ('Audio', 'Sequence', 'TTS')
+ANNOUNCEMENT_CATEGORIES = ('General', 'Emergency', 'Daily Routine', 'Event', 'Safety', 'Custom')
 
 
 def _log(event_type, description):
@@ -83,6 +85,7 @@ def index():
         audio_file = s.announcement.audio_file if s.announcement else ''
         unified_schedules.append({
             'item_type': 'Audio',
+            'category': s.announcement.category if s.announcement else None,
             'id': f"ann_{s.id}",
             'raw_id': s.id,
             'title': ann_title,
@@ -100,6 +103,7 @@ def index():
     for seq in sequence_schedules:
         unified_schedules.append({
             'item_type': 'Sequence',
+            'category': None,
             'id': f"seq_{seq.id}",
             'raw_id': seq.id,
             'title': seq.name,
@@ -117,6 +121,7 @@ def index():
     for tts in tts_schedules:
         unified_schedules.append({
             'item_type': 'TTS',
+            'category': None,
             'id': f"tts_{tts.id}",
             'raw_id': tts.id,
             'title': tts.title,
@@ -131,14 +136,27 @@ def index():
             'delete_url': url_for('schedules.delete_item', item_type='tts', id=tts.id),
         })
 
-    # Frequency / status filters
+    # Type / category / frequency / status filters
     total_count = len(unified_schedules)
+    category_filters = list(ANNOUNCEMENT_CATEGORIES) + sorted(
+        {s['category'] for s in unified_schedules if s['category']} - set(ANNOUNCEMENT_CATEGORIES))
+    type_filter = request.args.get('type', '').strip()
+    category_filter = request.args.get('category', '').strip()
     frequency_filter = request.args.get('frequency', '').strip()
     status_filter = request.args.get('status', '').strip()
+    if type_filter not in TYPE_FILTERS:
+        type_filter = ''
+    if category_filter not in category_filters:
+        category_filter = ''
     if frequency_filter not in FREQUENCY_FILTERS:
         frequency_filter = ''
     if status_filter not in STATUS_FILTERS:
         status_filter = ''
+    if type_filter:
+        unified_schedules = [s for s in unified_schedules if s['item_type'] == type_filter]
+    if category_filter:
+        # Only audio announcements carry a category
+        unified_schedules = [s for s in unified_schedules if s['category'] == category_filter]
     if frequency_filter:
         unified_schedules = [s for s in unified_schedules if _frequency_of(s['repeat_type']) == frequency_filter]
     if status_filter:
@@ -167,9 +185,13 @@ def index():
         repeat_types=REPEAT_TYPES,
         frequency_filters=FREQUENCY_FILTERS,
         status_filters=STATUS_FILTERS,
+        type_filters=TYPE_FILTERS,
+        category_filters=category_filters,
+        selected_type=type_filter,
+        selected_category=category_filter,
         selected_frequency=frequency_filter,
         selected_status=status_filter,
-        filters_active=bool(frequency_filter or status_filter),
+        filters_active=bool(type_filter or category_filter or frequency_filter or status_filter),
         total_count=total_count
     )
 

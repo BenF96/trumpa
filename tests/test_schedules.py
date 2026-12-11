@@ -760,3 +760,37 @@ def test_unknown_filter_values_are_ignored(auth_client, app):
     assert res.status_code == 200
     assert _shown(res) == set(ALL_TITLES)
 
+
+
+def test_filter_schedules_by_type(auth_client, app):
+    _seed_filter_schedules(app)
+    assert _shown(auth_client.get('/schedules?type=Audio')) == {b'Daily On', b'Weekly Off', b'Once Legacy'}
+    assert _shown(auth_client.get('/schedules?type=Sequence')) == {b'Paused Monthly Seq'}
+    assert _shown(auth_client.get('/schedules?type=TTS')) == {b'Active Daily TTS'}
+
+
+def test_filter_schedules_by_category(auth_client, app):
+    _seed_filter_schedules(app)
+    with app.app_context():
+        ann = Announcement.query.filter_by(title='Weekly Off').one()
+        ann.category = 'Emergency'
+        db.session.commit()
+    # Only audio announcements have a category; sequences and TTS drop out
+    assert _shown(auth_client.get('/schedules?category=Emergency')) == {b'Weekly Off'}
+    assert _shown(auth_client.get('/schedules?category=General')) == {b'Daily On', b'Once Legacy'}
+    # Combined with status
+    res = auth_client.get('/schedules?category=General&status=Disabled')
+    assert _shown(res) == set()
+    assert b'No schedules match these filters' in res.data
+    # The category is shown on audio rows
+    assert b'Emergency' in auth_client.get('/schedules?type=Audio').data
+
+
+def test_custom_category_in_use_is_offered(auth_client, app):
+    _seed_filter_schedules(app)
+    with app.app_context():
+        Announcement.query.filter_by(title='Daily On').one().category = 'Assembly'
+        db.session.commit()
+    assert _shown(auth_client.get('/schedules?category=Assembly')) == {b'Daily On'}
+    # An unknown category or type is ignored
+    assert _shown(auth_client.get('/schedules?category=Nope&type=Video')) == set(ALL_TITLES)
