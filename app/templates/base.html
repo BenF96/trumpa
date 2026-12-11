@@ -263,11 +263,23 @@
     </div>
 </div>
 
+{% if current_user.is_authenticated %}
+<!-- Standby Screen (Settings > Session Timeout). Tap to resume; does not sign out. -->
+<div id="standby-overlay" aria-hidden="true">
+    <div class="standby-inner">
+        <i class="fab fa-raspberry-pi standby-logo"></i>
+        <div id="standby-time" class="standby-time">--:--</div>
+        <div id="standby-date" class="standby-date"></div>
+        <div class="standby-hint"><i class="fas fa-hand-pointer me-2"></i>Tap anywhere to resume</div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Scripts -->
 <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}?v=1.0.5"></script>
 <script>window.TRUMPA_SESSION_TIMEOUT_MINUTES = {{ session_timeout_minutes|default(0)|int }};</script>
-<script src="{{ url_for('static', filename='js/main.js') }}?v=1.0.6"></script>
-<script src="{{ url_for('static', filename='js/player.js') }}?v=1.0.5"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v=1.0.7"></script>
+<script src="{{ url_for('static', filename='js/player.js') }}?v=1.0.6"></script>
 {% block extra_js %}{% endblock %}
 </body>
 </html>

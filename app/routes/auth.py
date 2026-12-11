@@ -2,7 +2,6 @@ from urllib.parse import urlparse
 from flask import Blueprint, render_template, redirect, url_for, request, flash
 from flask_login import login_user, logout_user, login_required, current_user
 from app.models import db, User, Log
-from app.session_timeout import mark_activity
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -31,7 +30,6 @@ def login():
         user = User.query.filter_by(username=username).first()
         if user and user.check_password(password):
             login_user(user, remember=remember)
-            mark_activity()
             db.session.add(Log(event_type='System', description=f"User '{user.username}' logged in."))
             db.session.commit()
             next_url = _safe_next_url(request.form.get('next') or request.args.get('next'))

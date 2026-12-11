@@ -74,7 +74,7 @@ def create_app(config_class=Config):
             return redirect(url_for('auth.login', next=request.path))
         return None
 
-    # Idle session timeout (runs after the login check above)
+    # Idle standby timeout setting (exposed to templates)
     from app import session_timeout
     session_timeout.init_app(app)
 

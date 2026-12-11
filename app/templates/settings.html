@@ -70,11 +70,11 @@
                     <label for="session-timeout" class="form-label small text-secondary">Session Timeout</label>
                     <select id="session-timeout" name="session_timeout_minutes" class="form-select form-select-custom">
                         {% for minutes, label in session_timeout_choices %}
-                        <option value="{{ minutes }}" {{ 'selected' if settings.session_timeout_minutes == minutes else '' }}>{{ 'Never log out' if minutes == 0 else 'After ' ~ label ~ ' of inactivity' }}</option>
+                        <option value="{{ minutes }}" {{ 'selected' if settings.session_timeout_minutes == minutes else '' }}>{{ 'Never go to standby' if minutes == 0 else 'Standby after ' ~ label ~ ' of inactivity' }}</option>
                         {% endfor %}
                     </select>
                     <div class="form-text text-muted small">
-                        Logs the user out automatically when nobody has used TRUMPA for this long. Scheduled announcements keep playing.
+                        Shows the standby screen when nobody has touched TRUMPA for this long. Tap to resume &mdash; you stay signed in. Scheduled announcements keep playing and wake the screen.
                     </div>
                 </div>
             </div>

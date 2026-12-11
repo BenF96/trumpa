@@ -1,38 +1,24 @@
 """
-Idle session timeout.
+Idle standby timeout.
 
-After the number of minutes set on the Settings page with no user activity,
-the signed-in user is logged out. Background polling (player status, system
-stats, recorder level, sequence status) does not count as activity, so a page
-left open is still logged out. The browser sends a keep-alive ping while the
-user is typing or clicking on a page that makes no other requests.
+After the number of minutes set on the Settings page (Session Timeout) with no
+touch, mouse or keyboard input, the screen goes into standby mode: a full-screen
+clock that is dismissed with a tap. Standby does NOT sign the user out; the
+login stays valid until the user signs out. The idle timer runs in the browser
+(app/static/js/main.js); this module only stores and exposes the setting.
 """
-import time
+from flask_login import current_user
 
-from flask import flash, jsonify, redirect, request, session, url_for
-from flask_login import current_user, logout_user
-
-from app.models import Log, Setting, db
+from app.models import Setting
 
 SETTING_KEY = 'session_timeout_minutes'
-DEFAULT_MINUTES = 30
-# 0 = never log out
+DEFAULT_MINUTES = 5
+# 0 = never go into standby
 TIMEOUT_CHOICES = (0, 5, 10, 15, 30, 60, 120, 240, 480)
-
-# Requests made by pages on their own, not by the user
-BACKGROUND_PATHS = (
-    '/api/player/status',
-    '/api/recorder/status',
-    '/api/sequences/status',
-    '/stats/system',
-)
-PING_PATH = '/api/session/ping'
-
-_ACTIVITY_KEY = '_last_activity'
 
 
 def timeout_minutes():
-    """The configured idle timeout in minutes (0 = never)."""
+    """The configured idle-to-standby timeout in minutes (0 = never)."""
     try:
         minutes = int(Setting.get_val(SETTING_KEY, str(DEFAULT_MINUTES)))
     except (TypeError, ValueError):
@@ -49,44 +35,7 @@ def describe(minutes):
     return f"{minutes} minutes"
 
 
-def check_idle_timeout():
-    """before_request hook: log out an idle user, otherwise record user activity."""
-    if not current_user.is_authenticated:
-        return None
-    minutes = timeout_minutes()
-    now = time.time()
-    last = session.get(_ACTIVITY_KEY)
-
-    if minutes and last is not None and now - last > minutes * 60:
-        username = current_user.username
-        logout_user()
-        session.pop(_ACTIVITY_KEY, None)
-        db.session.add(Log(event_type='System', description=(
-            f"User '{username}' was logged out automatically after {describe(minutes)} of inactivity.")))
-        db.session.commit()
-        if request.path.startswith('/api/') or request.path in BACKGROUND_PATHS:
-            return jsonify({'error': 'Session expired', 'session_expired': True}), 401
-        flash(f"You were logged out after {describe(minutes)} of inactivity. Please log in again.", 'warning')
-        return redirect(url_for('auth.login', next=request.path if request.method == 'GET' else None))
-
-    if last is None or request.path not in BACKGROUND_PATHS:
-        session[_ACTIVITY_KEY] = now
-    return None
-
-
-def mark_activity():
-    """Starts the idle clock afresh (on login, so an old timestamp can't expire a new session)."""
-    session[_ACTIVITY_KEY] = time.time()
-
-
 def init_app(app):
-    app.before_request(check_idle_timeout)
-
-    def session_ping():
-        # Reaching here means check_idle_timeout already recorded the activity.
-        return jsonify({'success': True})
-    app.add_url_rule(PING_PATH, 'session_ping', session_ping, methods=['POST'])
-
     @app.context_processor
     def inject_session_timeout():
         try:

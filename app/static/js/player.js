@@ -52,6 +52,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (popupTitle) popupTitle.innerText = data.trigger_title || 'Scheduled Announcement';
                     if (popupBadge) popupBadge.innerText = (data.trigger_category || 'AUTOMATED ANNOUNCEMENT').toUpperCase();
 
+                    if (typeof window.exitStandby === 'function') window.exitStandby();
                     const modalEl = document.getElementById('scheduledPlaybackModal');
                     if (modalEl && typeof bootstrap !== 'undefined') {
                         const bsModal = bootstrap.Modal.getInstance(modalEl) || new bootstrap.Modal(modalEl);

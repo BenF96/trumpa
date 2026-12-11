@@ -217,34 +217,67 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 })();
 
-// Idle session timeout: tell the server the user is active while they work on
-// a page that makes no requests of its own, and leave the page once the
-// configured idle time has passed so it doesn't sit there logged out.
-(function() {
+// Standby mode (Settings > Session Timeout): after the idle time with no touch,
+// mouse or keyboard input, cover the screen with a clock. This is NOT a logout:
+// a tap resumes exactly where the user left off.
+document.addEventListener('DOMContentLoaded', function() {
     const minutes = window.TRUMPA_SESSION_TIMEOUT_MINUTES || 0;
-    if (!minutes) return;
+    const standby = document.getElementById('standby-overlay');
+    if (!minutes || !standby) return;
     const limitMs = minutes * 60 * 1000;
-    const PING_EVERY_MS = 60 * 1000;
-    let lastActivity = Date.now();
-    let lastPing = Date.now();
+    const timeEl = document.getElementById('standby-time');
+    const dateEl = document.getElementById('standby-date');
+    let idleTimer = null;
+    let clockTimer = null;
 
-    function onActivity() {
-        lastActivity = Date.now();
-        if (lastActivity - lastPing >= PING_EVERY_MS) {
-            lastPing = lastActivity;
-            fetch('/api/session/ping', { method: 'POST', cache: 'no-store' })
-                .then(res => { if (res.status === 401) window.location.reload(); })
-                .catch(() => {});
-        }
+    function renderClock() {
+        const now = new Date();
+        timeEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        dateEl.textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
     }
-    ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(evt =>
-        document.addEventListener(evt, onActivity, { passive: true }));
 
-    setInterval(function() {
-        if (Date.now() - lastActivity > limitMs) {
-            // The server has not seen activity either, so this reload lands on
-            // the login page with a "logged out after inactivity" notice.
-            window.location.reload();
-        }
-    }, 15000);
-})();
+    function isActive() { return standby.classList.contains('active'); }
+
+    function enterStandby() {
+        if (isActive()) return;
+        renderClock();
+        clockTimer = setInterval(renderClock, 1000);
+        standby.classList.add('active');
+        standby.setAttribute('aria-hidden', 'false');
+    }
+
+    function exitStandby() {
+        standby.classList.remove('active');
+        standby.setAttribute('aria-hidden', 'true');
+        clearInterval(clockTimer);
+        resetIdle();
+    }
+
+    function resetIdle() {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(enterStandby, limitMs);
+    }
+
+    // The waking tap is swallowed so it doesn't also press what is underneath.
+    standby.addEventListener('pointerdown', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        exitStandby();
+    });
+    standby.addEventListener('click', function(e) { e.preventDefault(); e.stopPropagation(); });
+
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(function(evt) {
+        document.addEventListener(evt, function() {
+            if (isActive()) {
+                if (evt === 'keydown') exitStandby();
+                return;
+            }
+            resetIdle();
+        }, { passive: true, capture: true });
+    });
+
+    // Called by player.js so a scheduled announcement pop-up is visible.
+    window.exitStandby = exitStandby;
+
+    resetIdle();
+});
