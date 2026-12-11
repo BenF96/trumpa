@@ -1,5 +1,5 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request
-from app.models import db, Log
+from flask import Blueprint, render_template, request
+from app.models import Log
 
 logs_bp = Blueprint('logs', __name__)
 
@@ -26,9 +26,3 @@ def index():
         search_query=search
     )
 
-@logs_bp.route('/logs/clear', methods=['POST'])
-def clear():
-    Log.query.delete()
-    db.session.commit()
-    flash('All system logs have been cleared.', 'info')
-    return redirect(url_for('logs.index'))

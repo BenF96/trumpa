@@ -46,3 +46,16 @@ def test_settings_update_hardware_input(auth_client, app):
         assert Setting.get_val('audio_input') == hw_dev
         assert Setting.get_val('audio_output') == 'Built-in Audio Digital Stereo (HDMI)'
 
+
+
+def test_system_logs_cannot_be_cleared(auth_client, app):
+    from app.models import db, Log
+    with app.app_context():
+        db.session.add(Log(event_type='System', description='Keep this log entry'))
+        db.session.commit()
+    page = auth_client.get('/logs')
+    assert page.status_code == 200
+    assert b'Clear Logs' not in page.data
+    assert auth_client.post('/logs/clear').status_code in (404, 405)
+    with app.app_context():
+        assert Log.query.filter_by(description='Keep this log entry').count() == 1
