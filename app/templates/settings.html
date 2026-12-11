@@ -65,6 +65,18 @@
                         <option value="America/New_York" {{ 'selected' if settings.timezone == 'America/New_York' else '' }}>America/New_York (EST)</option>
                     </select>
                 </div>
+
+                <div class="mb-3">
+                    <label for="session-timeout" class="form-label small text-secondary">Session Timeout</label>
+                    <select id="session-timeout" name="session_timeout_minutes" class="form-select form-select-custom">
+                        {% for minutes, label in session_timeout_choices %}
+                        <option value="{{ minutes }}" {{ 'selected' if settings.session_timeout_minutes == minutes else '' }}>{{ 'Never log out' if minutes == 0 else 'After ' ~ label ~ ' of inactivity' }}</option>
+                        {% endfor %}
+                    </select>
+                    <div class="form-text text-muted small">
+                        Logs the user out automatically when nobody has used TRUMPA for this long. Scheduled announcements keep playing.
+                    </div>
+                </div>
             </div>
 
             <!-- Notification Chime & Alert Bell Settings Card -->

@@ -216,3 +216,35 @@ document.addEventListener('DOMContentLoaded', function() {
         return originalFetch.call(this, url, options);
     };
 })();
+
+// Idle session timeout: tell the server the user is active while they work on
+// a page that makes no requests of its own, and leave the page once the
+// configured idle time has passed so it doesn't sit there logged out.
+(function() {
+    const minutes = window.TRUMPA_SESSION_TIMEOUT_MINUTES || 0;
+    if (!minutes) return;
+    const limitMs = minutes * 60 * 1000;
+    const PING_EVERY_MS = 60 * 1000;
+    let lastActivity = Date.now();
+    let lastPing = Date.now();
+
+    function onActivity() {
+        lastActivity = Date.now();
+        if (lastActivity - lastPing >= PING_EVERY_MS) {
+            lastPing = lastActivity;
+            fetch('/api/session/ping', { method: 'POST', cache: 'no-store' })
+                .then(res => { if (res.status === 401) window.location.reload(); })
+                .catch(() => {});
+        }
+    }
+    ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(evt =>
+        document.addEventListener(evt, onActivity, { passive: true }));
+
+    setInterval(function() {
+        if (Date.now() - lastActivity > limitMs) {
+            // The server has not seen activity either, so this reload lands on
+            // the login page with a "logged out after inactivity" notice.
+            window.location.reload();
+        }
+    }, 15000);
+})();

@@ -5,6 +5,7 @@ from app.models import db, Setting, Log, TTSAnnouncement
 from app.audio.player import audio_player
 from app.audio.recorder import audio_recorder
 from app.audio.paths import audio_folders
+from app import session_timeout
 
 settings_bp = Blueprint('settings', __name__)
 
@@ -33,6 +34,13 @@ def index():
         Setting.set_val('chime_file', chime_file)
         Setting.set_val('chime_on_manual', chime_on_manual)
 
+        try:
+            timeout = int(request.form.get('session_timeout_minutes', session_timeout.timeout_minutes()))
+        except (TypeError, ValueError):
+            timeout = session_timeout.timeout_minutes()
+        if timeout in session_timeout.TIMEOUT_CHOICES:
+            Setting.set_val(session_timeout.SETTING_KEY, str(timeout))
+
         # Apply default volume, output device, and input device immediately
         try:
             audio_player.set_volume(int(default_volume))
@@ -41,7 +49,7 @@ def index():
         except Exception:
             pass
 
-        log = Log(event_type='System', description="Updated system settings, alert chime, and audio hardware preferences.")
+        log = Log(event_type='System', description="Updated system settings, alert chime, audio hardware and session timeout preferences.")
         db.session.add(log)
         db.session.commit()
 
@@ -58,6 +66,7 @@ def index():
         'chime_after': Setting.get_val('chime_after', 'true'),
         'chime_file': Setting.get_val('chime_file', 'ring_notification.mp3'),
         'chime_on_manual': Setting.get_val('chime_on_manual', 'false'),
+        'session_timeout_minutes': session_timeout.timeout_minutes(),
     }
 
     input_devices = audio_recorder.get_input_devices()
@@ -92,5 +101,6 @@ def index():
         settings=settings_dict,
         input_devices=input_devices,
         output_devices=output_devices,
-        chime_options=chime_options
+        chime_options=chime_options,
+        session_timeout_choices=[(m, session_timeout.describe(m)) for m in session_timeout.TIMEOUT_CHOICES]
     )

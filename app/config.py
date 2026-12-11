@@ -71,9 +71,11 @@ class Config:
     TTS_ENGINE_PREFERENCE = ('piper', 'edge', 'espeak-ng', 'pico', 'sapi')
 
     # Session & Security Hardening
-    PERMANENT_SESSION_LIFETIME = 7200  # 2 hours timeout
+    # Idle logout is set on the Settings page (app/session_timeout.py); this only
+    # caps how old a session cookie may get, so it must outlast the longest choice.
+    PERMANENT_SESSION_LIFETIME = 31 * 24 * 3600
     SESSION_PROTECTION = 'strong'
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
-    WTF_CSRF_TIME_LIMIT = 7200
+    WTF_CSRF_TIME_LIMIT = None  # tokens last as long as the session (idle timeout ends it)
 

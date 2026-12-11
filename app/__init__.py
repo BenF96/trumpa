@@ -74,6 +74,10 @@ def create_app(config_class=Config):
             return redirect(url_for('auth.login', next=request.path))
         return None
 
+    # Idle session timeout (runs after the login check above)
+    from app import session_timeout
+    session_timeout.init_app(app)
+
     # Register Blueprints
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
