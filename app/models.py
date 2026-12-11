@@ -119,7 +119,7 @@ def normalize_schedule_slot(repeat_type, schedule_date, schedule_time):
             pass
     elif repeat == 'Once' and not date_str:
         # An undated one-off fires on the current day (see scheduler engine).
-        date_str = datetime.now().strftime('%Y-%m-%d')
+        date_str = scheduler_now().strftime('%Y-%m-%d')
 
     return repeat, date_str, time_str
 
@@ -514,14 +514,16 @@ def _slot_is_live(slot):
     """A one-off dated in the past will never fire again, so it can't clash."""
     if slot[0] != 'Once':
         return True
-    return slot[1] >= datetime.now().strftime('%Y-%m-%d')
+    return slot[1] >= scheduler_now().strftime('%Y-%m-%d')
 
 
 def find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=None):
     """
-    Looks for any *active* schedule (audio, sequence or TTS) that would play at
-    the same time as the given setup. `exclude` is a (kind, id) tuple with kind
-    in 'ann' / 'seq' / 'tts' naming the item being edited.
+    Looks for any saved schedule (audio, sequence or TTS) that would play at
+    the same date and time as the given setup. Disabled schedules count too:
+    they still hold their slot, so re-enabling one can never cause a clash.
+    `exclude` is a (kind, id) tuple with kind in 'ann' / 'seq' / 'tts' naming
+    the item being edited.
 
     Returns a dict describing the clashing schedule, or None.
     """
@@ -530,28 +532,113 @@ def find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=None):
         return None
 
     candidates = []
-    for s in Schedule.query.filter_by(enabled=True).all():
+    for s in Schedule.query.all():
         title = s.announcement.title if s.announcement else f"Announcement #{s.announcement_id}"
-        candidates.append(('ann', s.id, 'Audio', title, s.slot))
-    for seq in AnnouncementSequence.query.filter_by(status=AnnouncementSequence.STATUS_SCHEDULED).all():
-        if seq.schedule_time:
-            candidates.append(('seq', seq.id, 'Sequence', seq.name,
-                               normalize_schedule_slot(seq.repeat_type, seq.schedule_date, seq.schedule_time)))
-    for tts in TTSAnnouncement.query.filter_by(status=TTSAnnouncement.STATUS_SCHEDULED).all():
-        if tts.schedule_time:
-            candidates.append(('tts', tts.id, 'TTS', tts.title,
-                               normalize_schedule_slot(tts.repeat_type, tts.schedule_date, tts.schedule_time)))
+        candidates.append(('ann', s.id, 'Audio', title, s.slot, bool(s.enabled)))
+    for seq in AnnouncementSequence.query.filter(
+            AnnouncementSequence.status != AnnouncementSequence.STATUS_ARCHIVED,
+            AnnouncementSequence.schedule_time.isnot(None)).all():
+        candidates.append(('seq', seq.id, 'Sequence', seq.name,
+                           normalize_schedule_slot(seq.repeat_type, seq.schedule_date, seq.schedule_time),
+                           seq.status == AnnouncementSequence.STATUS_SCHEDULED))
+    for tts in TTSAnnouncement.query.filter(
+            TTSAnnouncement.status != TTSAnnouncement.STATUS_ARCHIVED,
+            TTSAnnouncement.schedule_time.isnot(None)).all():
+        candidates.append(('tts', tts.id, 'TTS', tts.title,
+                           normalize_schedule_slot(tts.repeat_type, tts.schedule_date, tts.schedule_time),
+                           tts.status == TTSAnnouncement.STATUS_SCHEDULED))
 
-    for kind, item_id, label, title, slot in candidates:
+    # Report an enabled clash ahead of a disabled one
+    candidates.sort(key=lambda c: not c[5])
+    for kind, item_id, label, title, slot, enabled in candidates:
         if exclude and (kind, item_id) == tuple(exclude):
             continue
         if _slot_is_live(slot) and slots_overlap(target, slot):
-            return {'kind': kind, 'id': item_id, 'label': label, 'title': title, 'slot': slot}
+            return {'kind': kind, 'id': item_id, 'label': label, 'title': title, 'slot': slot,
+                    'enabled': enabled}
     return None
 
 
 def time_conflict_message(conflict):
     repeat, date_str, time_str = conflict['slot']
     when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
-    return (f"Time slot taken: {conflict['label']} '{conflict['title']}' is already scheduled "
-            f"({when}). Choose a different time.")
+    if conflict.get('enabled', True):
+        return (f"Time slot taken: {conflict['label']} '{conflict['title']}' is already scheduled "
+                f"({when}). Choose a different time.")
+    return (f"Time slot taken: {conflict['label']} '{conflict['title']}' is already set for this "
+            f"date and time ({when}, currently disabled). Choose a different time, or delete "
+            f"that schedule first.")
+
+
+# ---------------------------------------------------------------------------
+# Schedule input validation
+# ---------------------------------------------------------------------------
+
+SCHEDULE_REPEAT_TYPES = ('Once', 'Daily', 'Weekly', 'Monthly', 'Specific Date')
+
+
+def scheduler_now():
+    """Current time in the scheduler's configured timezone (naive), as the engine sees it."""
+    try:
+        import pytz
+        tz = pytz.timezone(Setting.get_val('timezone', 'Asia/Manila'))
+        return datetime.now(tz).replace(tzinfo=None)
+    except Exception:
+        return datetime.now()
+
+
+def validate_schedule_input(repeat_type, schedule_date, schedule_time, allow_past=False):
+    """
+    Checks a schedule setup before it is saved, so a bad value can't be stored
+    and then silently never fire (or crash the scheduler loop).
+
+    Returns (error, (repeat_type, schedule_date, schedule_time)). On success
+    `error` is None and the tuple holds clean values ready to store:
+    'Specific Date' becomes 'Once', time is zero-padded HH:MM, a one-off
+    without a date gets today's date, Daily drops its date.
+    """
+    repeat = (repeat_type or '').strip() or 'Once'
+    if repeat not in SCHEDULE_REPEAT_TYPES:
+        return f"Unsupported repeat type '{repeat}'.", None
+    if repeat == 'Specific Date':
+        repeat = 'Once'
+
+    time_raw = (schedule_time or '').strip()
+    if not time_raw:
+        return 'A schedule time is required.', None
+    parts = time_raw.split(':')
+    try:
+        if len(parts) not in (2, 3):
+            raise ValueError
+        parsed_time = datetime.strptime(f"{parts[0]}:{parts[1]}", '%H:%M')
+    except ValueError:
+        return 'Schedule time must use the HH:MM 24-hour format.', None
+    time_str = parsed_time.strftime('%H:%M')
+
+    date_raw = (schedule_date or '').strip()
+    now = scheduler_now()
+    if repeat == 'Once':
+        date_str = date_raw or now.strftime('%Y-%m-%d')
+        try:
+            when = datetime.strptime(f"{date_str} {time_str}", '%Y-%m-%d %H:%M')
+        except ValueError:
+            return 'Schedule date must use the YYYY-MM-DD format.', None
+        if not allow_past and when < now.replace(second=0, microsecond=0):
+            return (f"The date and time {date_str} {time_str} has already passed. "
+                    f"Choose a future date or time."), None
+    elif repeat == 'Weekly':
+        date_str = date_raw.capitalize()
+        if date_str not in _WEEKDAYS:
+            return 'Select a weekday for a weekly schedule.', None
+    elif repeat == 'Monthly':
+        try:
+            day = int(date_raw)
+        except (TypeError, ValueError):
+            return 'Select a day of the month (1-31) for a monthly schedule.', None
+        if not 1 <= day <= 31:
+            return 'Day of month must be between 1 and 31.', None
+        date_str = str(day)
+    else:  # Daily
+        date_str = None
+
+    return None, (repeat, date_str, time_str)

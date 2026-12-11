@@ -914,6 +914,23 @@ async function submitSaveRecording() {
     }
 }
 
+// Show the weekday / day-of-month / date picker that matches the repeat type.
+function updateStudioDayFields(prefix) {
+    const repeat = document.getElementById(`${prefix}-repeat-type`)?.value || 'Daily';
+    const show = { Weekly: 'weekly', Monthly: 'monthly', Once: 'once' }[repeat];
+    ['weekly', 'monthly', 'once'].forEach(kind => {
+        document.getElementById(`${prefix}-day-${kind}`)?.classList.toggle('d-none', kind !== show);
+    });
+}
+
+function studioScheduleDate(prefix) {
+    const repeat = document.getElementById(`${prefix}-repeat-type`)?.value || 'Daily';
+    if (repeat === 'Weekly') return document.getElementById(`${prefix}-weekly-day`)?.value || '';
+    if (repeat === 'Monthly') return document.getElementById(`${prefix}-monthly-day`)?.value || '';
+    if (repeat === 'Once') return document.getElementById(`${prefix}-once-date`)?.value || '';
+    return '';
+}
+
 function togglePromoteScheduleFields() {
     const checkEl = document.getElementById('promote-schedule-check');
     const fieldsEl = document.getElementById('promote-schedule-fields');
@@ -944,6 +961,7 @@ async function submitPromoteAnnouncement() {
                 description: desc,
                 schedule_now: scheduleNow,
                 repeat_type: repeatType,
+                schedule_date: studioScheduleDate('promote'),
                 schedule_time: schedTime
             })
         });
@@ -980,6 +998,7 @@ async function submitDirectSchedule() {
                 filename: filename,
                 title,
                 repeat_type: repeatType,
+                schedule_date: studioScheduleDate('sched'),
                 schedule_time: schedTime
             })
         });

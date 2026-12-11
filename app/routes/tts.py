@@ -26,7 +26,7 @@ from flask import (
 
 from app.audio.player import AudioPlayerManager, audio_player
 from app.models import db, Announcement, Log, TTSAnnouncement, Setting, \
-    find_time_conflict, time_conflict_message
+    find_time_conflict, time_conflict_message, validate_schedule_input
 from app.tts import (
     TTSGenerationError,
     build_output_filename,
@@ -240,35 +240,10 @@ def _apply_schedule(tts, repeat_type, schedule_date, schedule_time):
     if repeat_type not in TTSAnnouncement.REPEAT_TYPES:
         return f"Unsupported repeat type '{repeat_type}'."
 
-    if not schedule_time:
-        return 'A schedule time is required.'
-
-    try:
-        datetime.strptime(schedule_time[:5], '%H:%M')
-    except ValueError:
-        return 'Schedule time must use the HH:MM 24-hour format.'
-
-    if repeat_type == 'Once':
-        if not schedule_date:
-            schedule_date = datetime.now().strftime('%Y-%m-%d')
-        try:
-            datetime.strptime(schedule_date, '%Y-%m-%d')
-        except ValueError:
-            return 'Schedule date must use the YYYY-MM-DD format.'
-    elif repeat_type == 'Weekly':
-        weekdays = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
-        if schedule_date not in weekdays:
-            return 'Select a weekday for a weekly schedule.'
-    elif repeat_type == 'Monthly':
-        try:
-            day = int(schedule_date)
-        except (TypeError, ValueError):
-            return 'Select a day of the month for a monthly schedule.'
-        if not 1 <= day <= 31:
-            return 'Day of month must be between 1 and 31.'
-        schedule_date = str(day)
-    else:  # Daily
-        schedule_date = None
+    error, clean = validate_schedule_input(repeat_type, schedule_date, schedule_time)
+    if error:
+        return error
+    repeat_type, schedule_date, schedule_time = clean
 
     conflict = find_time_conflict(repeat_type, schedule_date, schedule_time,
                                   exclude=('tts', tts.id) if tts.id else None)

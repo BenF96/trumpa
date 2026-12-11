@@ -14,7 +14,7 @@ from flask import (
 )
 
 from app.models import db, AnnouncementSequence, AnnouncementSequenceItem, Log, Announcement, Recording, Setting, TTSAnnouncement, \
-    find_time_conflict, time_conflict_message
+    find_time_conflict, time_conflict_message, validate_schedule_input
 from app.tts import voice_registry, sanitize_text, generate_speech, build_output_filename, TTSGenerationError
 from app.audio.player import AudioPlayerManager
 from app.audio.paths import resolve_audio_path, locate_audio_folder
@@ -237,34 +237,10 @@ def _apply_sequence_schedule(seq, repeat_type, schedule_date, schedule_time):
     if repeat_type not in AnnouncementSequence.REPEAT_TYPES:
         return f"Unsupported repeat type '{repeat_type}'."
 
-    if not schedule_time:
-        return 'Schedule time is required.'
-
-    try:
-        datetime.strptime(schedule_time[:5], '%H:%M')
-    except ValueError:
-        return 'Schedule time must use the HH:MM 24-hour format.'
-
-    if repeat_type == 'Once':
-        if not schedule_date:
-            schedule_date = datetime.now().strftime('%Y-%m-%d')
-        try:
-            datetime.strptime(schedule_date, '%Y-%m-%d')
-        except ValueError:
-            return 'Schedule date must use the YYYY-MM-DD format.'
-    elif repeat_type == 'Weekly':
-        if schedule_date not in WEEKDAYS:
-            return 'Select a weekday for a weekly schedule.'
-    elif repeat_type == 'Monthly':
-        try:
-            day = int(schedule_date)
-            if not 1 <= day <= 31:
-                raise ValueError()
-            schedule_date = str(day)
-        except (TypeError, ValueError):
-            return 'Select a day of the month (1-31) for a monthly schedule.'
-    else:  # Daily
-        schedule_date = None
+    error, clean = validate_schedule_input(repeat_type, schedule_date, schedule_time)
+    if error:
+        return error
+    repeat_type, schedule_date, schedule_time = clean
 
     conflict = find_time_conflict(repeat_type, schedule_date, schedule_time,
                                   exclude=('seq', seq.id) if seq.id else None)

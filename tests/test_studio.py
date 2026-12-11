@@ -145,6 +145,12 @@ def test_studio_direct_schedule(auth_client, app, test_audio_file):
         'schedule_time': '14:00'
     }
 
+    # Weekly without a weekday would never fire, so it is declined
+    res = auth_client.post('/audio/studio/schedule', json=payload)
+    assert res.status_code == 400
+    assert 'weekday' in res.get_json()['message']
+
+    payload['schedule_date'] = 'Wednesday'
     res = auth_client.post('/audio/studio/schedule', json=payload)
     assert res.status_code == 200
     assert res.get_json()['success'] is True
@@ -153,6 +159,7 @@ def test_studio_direct_schedule(auth_client, app, test_audio_file):
         sched = Schedule.query.filter_by(schedule_time='14:00').first()
         assert sched is not None
         assert sched.repeat_type == 'Weekly'
+        assert sched.schedule_date == 'Wednesday'
 
 def test_studio_broadcast_and_queue(auth_client, test_audio_file):
     # Test Broadcast

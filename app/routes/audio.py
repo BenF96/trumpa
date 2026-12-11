@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, redirect, url_for, flash, request,
 from werkzeug.utils import secure_filename
 from app import csrf
 from app.models import db, Recording, Announcement, Schedule, Log, \
-    find_time_conflict, time_conflict_message
+    find_time_conflict, time_conflict_message, validate_schedule_input
 from app.audio.player import AudioPlayerManager, audio_player
 from app.audio.paths import folder_path, resolve_audio_path, sync_recordings_with_disk
 from app.audio.recorder import audio_recorder
@@ -446,6 +446,18 @@ def studio_promote():
     if not title:
         return jsonify({'success': False, 'message': 'Announcement title is required'}), 400
 
+    # Validate the optional schedule up front so nothing is saved if it's bad
+    schedule_now = data.get('schedule_now', False)
+    clean_schedule = None
+    if schedule_now:
+        error, clean_schedule = validate_schedule_input(
+            data.get('repeat_type', 'Daily'), data.get('schedule_date', ''), data.get('schedule_time', '08:00'))
+        if error:
+            return jsonify({'success': False, 'message': error}), 400
+        conflict = find_time_conflict(*clean_schedule)
+        if conflict:
+            return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
+
     file_path = resolve_audio_path(filename)
     duration = AudioPlayerManager.get_audio_duration(file_path)
 
@@ -469,18 +481,14 @@ def studio_promote():
     db.session.add(log)
     db.session.commit()
 
-    # 3. Handle optional immediate schedule
-    schedule_now = data.get('schedule_now', False)
-    if schedule_now:
-        schedule_time = data.get('schedule_time', '08:00')
-        repeat_type = data.get('repeat_type', 'Daily')
-        schedule_date = data.get('schedule_date', '')
-
+    # 3. Handle optional immediate schedule (validated above)
+    if clean_schedule:
+        repeat_type, schedule_date, schedule_time = clean_schedule
         sched = Schedule(
             announcement_id=ann.id,
             repeat_type=repeat_type,
-            schedule_date=schedule_date if schedule_date else None,
-            schedule_time=schedule_time[:5],
+            schedule_date=schedule_date,
+            schedule_time=schedule_time,
             enabled=True
         )
         db.session.add(sched)
@@ -506,11 +514,28 @@ def studio_schedule():
     if not filename or not schedule_time:
         return jsonify({'success': False, 'message': 'Filename and playback time are required'}), 400
 
-    file_path = resolve_audio_path(filename)
-    duration = AudioPlayerManager.get_audio_duration(file_path)
+    error, clean = validate_schedule_input(repeat_type, schedule_date, schedule_time)
+    if error:
+        return jsonify({'success': False, 'message': error}), 400
+    repeat_type, schedule_date, schedule_time = clean
 
     ann = Announcement.query.filter_by(audio_file=filename).first()
+    if ann:
+        duplicate = Schedule.find_duplicate(ann.id, repeat_type, schedule_date, schedule_time)
+        if duplicate:
+            repeat, date_str, time_str = duplicate.slot
+            when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+            return jsonify({
+                'success': False,
+                'message': f"Duplicate schedule declined: '{ann.title}' is already scheduled ({when})."
+            }), 409
+
+    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time)
+    if conflict:
+        return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
+
     if not ann:
+        duration = AudioPlayerManager.get_audio_duration(resolve_audio_path(filename))
         ann = Announcement(
             title=title,
             category='General',
@@ -521,24 +546,11 @@ def studio_schedule():
         db.session.add(ann)
         db.session.commit()
 
-    duplicate = Schedule.find_duplicate(ann.id, repeat_type, schedule_date, schedule_time)
-    if duplicate:
-        repeat, date_str, time_str = duplicate.slot
-        when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
-        return jsonify({
-            'success': False,
-            'message': f"Duplicate schedule declined: '{ann.title}' is already scheduled ({when})."
-        }), 409
-
-    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time)
-    if conflict:
-        return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
-
     sched = Schedule(
         announcement_id=ann.id,
         repeat_type=repeat_type,
-        schedule_date=schedule_date if schedule_date else None,
-        schedule_time=schedule_time[:5],
+        schedule_date=schedule_date,
+        schedule_time=schedule_time,
         enabled=True
     )
     db.session.add(sched)

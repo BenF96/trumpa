@@ -423,7 +423,7 @@
                         <div class="row g-2">
                             <div class="col-6">
                                 <label class="form-label small text-secondary mb-1">Repeat Type</label>
-                                <select id="promote-repeat-type" class="form-select form-select-custom form-select-sm">
+                                <select id="promote-repeat-type" class="form-select form-select-custom form-select-sm" onchange="updateStudioDayFields('promote')">
                                     <option value="Daily">Daily</option>
                                     <option value="Weekly">Weekly</option>
                                     <option value="Monthly">Monthly</option>
@@ -433,6 +433,28 @@
                             <div class="col-6">
                                 <label class="form-label small text-secondary mb-1">Playback Time</label>
                                 <input type="time" id="promote-sched-time" class="form-control form-control-custom form-control-sm" value="08:00">
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-12 d-none" id="promote-day-weekly">
+                                <label class="form-label small text-secondary mb-1">Day of Week</label>
+                                <select id="promote-weekly-day" class="form-select form-select-custom form-select-sm">
+                                    <option value="Monday">Monday</option>
+                                    <option value="Tuesday">Tuesday</option>
+                                    <option value="Wednesday">Wednesday</option>
+                                    <option value="Thursday">Thursday</option>
+                                    <option value="Friday">Friday</option>
+                                    <option value="Saturday">Saturday</option>
+                                    <option value="Sunday">Sunday</option>
+                                </select>
+                            </div>
+                            <div class="col-12 d-none" id="promote-day-monthly">
+                                <label class="form-label small text-secondary mb-1">Day of Month (1-31)</label>
+                                <input type="number" id="promote-monthly-day" class="form-control form-control-custom form-control-sm" min="1" max="31" value="1">
+                            </div>
+                            <div class="col-12 d-none" id="promote-day-once">
+                                <label class="form-label small text-secondary mb-1">Date</label>
+                                <input type="date" id="promote-once-date" class="form-control form-control-custom form-control-sm">
                             </div>
                         </div>
                     </div>
@@ -466,7 +488,7 @@
                     <div class="row g-2 mb-3">
                         <div class="col-6">
                             <label class="form-label small text-secondary">Repeat Frequency</label>
-                            <select id="sched-repeat-type" class="form-select form-select-custom">
+                            <select id="sched-repeat-type" class="form-select form-select-custom" onchange="updateStudioDayFields('sched')">
                                 <option value="Daily">Daily</option>
                                 <option value="Weekly">Weekly</option>
                                 <option value="Monthly">Monthly</option>
@@ -478,6 +500,28 @@
                             <input type="time" id="sched-play-time" class="form-control form-control-custom" value="08:30" required>
                         </div>
                     </div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-12 d-none" id="sched-day-weekly">
+                                <label class="form-label small text-secondary mb-1">Day of Week</label>
+                                <select id="sched-weekly-day" class="form-select form-select-custom">
+                                    <option value="Monday">Monday</option>
+                                    <option value="Tuesday">Tuesday</option>
+                                    <option value="Wednesday">Wednesday</option>
+                                    <option value="Thursday">Thursday</option>
+                                    <option value="Friday">Friday</option>
+                                    <option value="Saturday">Saturday</option>
+                                    <option value="Sunday">Sunday</option>
+                                </select>
+                            </div>
+                            <div class="col-12 d-none" id="sched-day-monthly">
+                                <label class="form-label small text-secondary mb-1">Day of Month (1-31)</label>
+                                <input type="number" id="sched-monthly-day" class="form-control form-control-custom" min="1" max="31" value="1">
+                            </div>
+                            <div class="col-12 d-none" id="sched-day-once">
+                                <label class="form-label small text-secondary mb-1">Date</label>
+                                <input type="date" id="sched-once-date" class="form-control form-control-custom">
+                            </div>
+                        </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -490,5 +534,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.4.3"></script>
+<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.4.4"></script>
 {% endblock %}

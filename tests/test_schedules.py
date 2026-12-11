@@ -364,3 +364,194 @@ def test_reenabling_into_taken_slot_is_declined(auth_client, app):
     assert b'Time slot taken' in res.data
     with app.app_context():
         assert db.session.get(Schedule, old_id).enabled is False
+
+
+# ---------------------------------------------------------------------------
+# Input validation: bad setups are declined instead of saved and never firing
+# ---------------------------------------------------------------------------
+
+def _make_ann(app, title='Validation Bell'):
+    with app.app_context():
+        ann = Announcement(title=title, audio_file='bell.wav', category='General')
+        db.session.add(ann)
+        db.session.commit()
+        return ann.id
+
+
+@pytest.mark.parametrize('form, message', [
+    ({'repeat_type': 'Daily', 'schedule_time': '25:00'}, b'HH:MM 24-hour format'),
+    ({'repeat_type': 'Daily', 'schedule_time': 'noon'}, b'HH:MM 24-hour format'),
+    ({'repeat_type': 'Hourly', 'schedule_time': '08:00'}, b'Unsupported repeat type'),
+    ({'repeat_type': 'Once', 'schedule_date': '2000-01-01', 'schedule_time': '08:00'}, b'already passed'),
+    ({'repeat_type': 'Once', 'schedule_date': '01/02/2099', 'schedule_time': '08:00'}, b'YYYY-MM-DD'),
+    ({'repeat_type': 'Weekly', 'weekly_day': 'Funday', 'schedule_time': '08:00'}, b'Select a weekday'),
+    ({'repeat_type': 'Monthly', 'monthly_day': '40', 'schedule_time': '08:00'}, b'between 1 and 31'),
+])
+def test_invalid_schedule_input_is_declined(auth_client, app, form, message):
+    ann_id = _make_ann(app)
+    res = auth_client.post('/schedules/create', data={'announcement_id': ann_id, **form},
+                           follow_redirects=True)
+    assert message in res.data
+    with app.app_context():
+        assert Schedule.query.filter_by(announcement_id=ann_id).count() == 0
+
+
+def test_valid_schedule_is_stored_normalized(auth_client, app):
+    ann_id = _make_ann(app)
+    auth_client.post('/schedules/create', data={
+        'announcement_id': ann_id, 'repeat_type': 'Specific Date',
+        'schedule_date': '2099-03-04', 'schedule_time': '7:05'
+    }, follow_redirects=True)
+    with app.app_context():
+        s = Schedule.query.filter_by(announcement_id=ann_id).one()
+        assert (s.repeat_type, s.schedule_date, s.schedule_time) == ('Once', '2099-03-04', '07:05')
+
+
+def test_edit_with_invalid_time_is_not_saved(auth_client, app):
+    ann_id = _make_ann(app)
+    auth_client.post('/schedules/create', data={
+        'announcement_id': ann_id, 'repeat_type': 'Daily', 'schedule_time': '06:10'
+    }, follow_redirects=True)
+    with app.app_context():
+        sched_id = Schedule.query.filter_by(announcement_id=ann_id).one().id
+    res = auth_client.post(f'/schedules/edit/{sched_id}', data={
+        'repeat_type': 'Monthly', 'monthly_day': '0', 'schedule_time': '06:10'
+    }, follow_redirects=True)
+    assert b'Changes were not saved' in res.data
+    with app.app_context():
+        s = db.session.get(Schedule, sched_id)
+        assert (s.repeat_type, s.schedule_time) == ('Daily', '06:10')
+
+
+def test_reenabling_expired_one_off_is_declined(auth_client, app):
+    ann_id = _make_ann(app)
+    with app.app_context():
+        s = Schedule(announcement_id=ann_id, repeat_type='Once', schedule_date='2000-01-01',
+                     schedule_time='08:00', enabled=False)
+        db.session.add(s)
+        db.session.commit()
+        sched_id = s.id
+    res = auth_client.post(f'/schedules/toggle/{sched_id}', follow_redirects=True)
+    assert b'already passed' in res.data
+    with app.app_context():
+        assert db.session.get(Schedule, sched_id).enabled is False
+
+
+def test_studio_promote_with_clashing_schedule_saves_nothing(auth_client, app):
+    from app.models import Recording
+    ann_id = _make_ann(app, 'Existing')
+    auth_client.post('/schedules/create', data={
+        'announcement_id': ann_id, 'repeat_type': 'Daily', 'schedule_time': '05:45'
+    }, follow_redirects=True)
+    res = auth_client.post('/audio/studio/promote', json={
+        'filename': 'promo_clash.wav', 'title': 'Promo Clash',
+        'schedule_now': True, 'repeat_type': 'Daily', 'schedule_time': '05:45'
+    })
+    assert res.status_code == 409
+    with app.app_context():
+        assert Announcement.query.filter_by(title='Promo Clash').count() == 0
+        assert Recording.query.filter_by(filename='promo_clash.wav').count() == 0
+
+
+def test_studio_promote_with_bad_time_returns_400(auth_client, app):
+    res = auth_client.post('/audio/studio/promote', json={
+        'filename': 'promo_bad.wav', 'title': 'Promo Bad',
+        'schedule_now': True, 'repeat_type': 'Daily', 'schedule_time': '99:99'
+    })
+    assert res.status_code == 400
+    with app.app_context():
+        assert Announcement.query.filter_by(title='Promo Bad').count() == 0
+
+
+# ---------------------------------------------------------------------------
+# Same date and time is never allowed, even next to a disabled schedule
+# ---------------------------------------------------------------------------
+
+def test_disabled_schedule_still_holds_its_time_slot(auth_client, app):
+    a_id = _make_ann(app, 'Holder')
+    b_id = _make_ann(app, 'Newcomer')
+    with app.app_context():
+        db.session.add(Schedule(announcement_id=a_id, repeat_type='Daily',
+                                schedule_time='14:20', enabled=False))
+        db.session.commit()
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': b_id, 'repeat_type': 'Once',
+        'schedule_date': '2099-06-01', 'schedule_time': '14:20'
+    }, follow_redirects=True)
+    assert b'Time slot taken' in res.data
+    assert b'currently disabled' in res.data
+    with app.app_context():
+        assert Schedule.query.filter_by(announcement_id=b_id).count() == 0
+
+
+def test_editing_disabled_schedule_into_taken_slot_is_declined(auth_client, app):
+    a_id = _make_ann(app, 'Taken')
+    b_id = _make_ann(app, 'Mover')
+    with app.app_context():
+        db.session.add(Schedule(announcement_id=a_id, repeat_type='Daily',
+                                schedule_time='15:30', enabled=True))
+        mover = Schedule(announcement_id=b_id, repeat_type='Daily',
+                         schedule_time='16:30', enabled=False)
+        db.session.add(mover)
+        db.session.commit()
+        mover_id = mover.id
+
+    res = auth_client.post(f'/schedules/edit/{mover_id}', data={
+        'repeat_type': 'Daily', 'schedule_time': '15:30'
+    }, follow_redirects=True)
+    assert b'Time slot taken' in res.data
+    with app.app_context():
+        assert db.session.get(Schedule, mover_id).schedule_time == '16:30'
+
+
+def test_disabled_sequence_holds_its_time_slot(auth_client, app):
+    from app.models import AnnouncementSequence
+    ann_id = _make_ann(app, 'Seq Neighbour')
+    with app.app_context():
+        seq = AnnouncementSequence(name='Paused Sequence')
+        seq.status = AnnouncementSequence.STATUS_DRAFT
+        seq.repeat_type, seq.schedule_date, seq.schedule_time = 'Weekly', 'Friday', '09:40'
+        db.session.add(seq)
+        db.session.commit()
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': ann_id, 'repeat_type': 'Weekly',
+        'weekly_day': 'Friday', 'schedule_time': '09:40'
+    }, follow_redirects=True)
+    assert b'Time slot taken' in res.data
+    with app.app_context():
+        assert Schedule.query.filter_by(announcement_id=ann_id).count() == 0
+
+
+def test_engine_plays_only_one_of_two_clashing_schedules(app, monkeypatch):
+    """Clashes saved before the checks existed must not play on top of each other."""
+    from app.models import Log, scheduler_now
+    from app.scheduler.engine import scheduler_engine
+
+    from datetime import datetime
+    played = []
+
+    def fake_play(sched):
+        played.append(sched.id)
+        sched.last_played = datetime.now()
+        db.session.commit()
+
+    monkeypatch.setattr(scheduler_engine, 'execute_announcement', fake_play)
+    with app.app_context():
+        now_str = scheduler_now().strftime('%H:%M')
+        a = Announcement(title='First Clash', audio_file='a.wav')
+        b = Announcement(title='Second Clash', audio_file='b.wav')
+        db.session.add_all([a, b])
+        db.session.flush()
+        db.session.add_all([
+            Schedule(announcement_id=a.id, repeat_type='Daily', schedule_time=now_str, enabled=True),
+            Schedule(announcement_id=b.id, repeat_type='Daily', schedule_time=now_str, enabled=True),
+        ])
+        db.session.commit()
+
+        scheduler_engine.check_and_trigger_schedules()
+        scheduler_engine.check_and_trigger_schedules()  # a second tick in the same minute
+
+        assert len(played) == 1
+        assert Log.query.filter(Log.description.like('Schedule Skipped%')).count() == 1
