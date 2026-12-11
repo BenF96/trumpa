@@ -27,3 +27,17 @@ def test_profile_view(auth_client):
     assert res.status_code == 200
     assert b'System Administrator' in res.data
 
+
+
+def test_login_page_has_plain_hints_and_show_password(client):
+    page = client.get('/login')
+    assert page.status_code == 200
+    html = page.data
+    # Hints are plain instructions, not real credentials
+    assert b'placeholder="Enter your username"' in html
+    assert b'placeholder="Enter your password"' in html
+    assert b'placeholder="admin"' not in html
+    assert b'admin123' not in html
+    # Password starts hidden, with a Show toggle
+    assert b'type="password" class="form-control" id="password"' in html
+    assert b'id="toggle-password"' in html
