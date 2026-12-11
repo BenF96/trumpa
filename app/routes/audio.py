@@ -454,12 +454,13 @@ def studio_promote():
             data.get('repeat_type', 'Daily'), data.get('schedule_date', ''), data.get('schedule_time', '08:00'))
         if error:
             return jsonify({'success': False, 'message': error}), 400
-        conflict = find_time_conflict(*clean_schedule)
-        if conflict:
-            return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
-
     file_path = resolve_audio_path(filename)
     duration = AudioPlayerManager.get_audio_duration(file_path)
+
+    if clean_schedule:
+        conflict = find_time_conflict(*clean_schedule, duration=duration)
+        if conflict:
+            return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
 
     # 1. Save Recording model if not exists
     rec = Recording.query.filter_by(filename=filename).first()
@@ -530,12 +531,13 @@ def studio_schedule():
                 'message': f"Duplicate schedule declined: '{ann.title}' is already scheduled ({when})."
             }), 409
 
-    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time)
+    duration = ann.duration if ann and ann.duration else \
+        AudioPlayerManager.get_audio_duration(resolve_audio_path(filename))
+    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time, duration=duration)
     if conflict:
         return jsonify({'success': False, 'message': time_conflict_message(conflict)}), 409
 
     if not ann:
-        duration = AudioPlayerManager.get_audio_duration(resolve_audio_path(filename))
         ann = Announcement(
             title=title,
             category='General',

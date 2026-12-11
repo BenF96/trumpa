@@ -14,7 +14,7 @@ from flask import (
 )
 
 from app.models import db, AnnouncementSequence, AnnouncementSequenceItem, Log, Announcement, Recording, Setting, TTSAnnouncement, \
-    find_time_conflict, time_conflict_message, validate_schedule_input
+    find_time_conflict, time_conflict_message, validate_schedule_input, item_duration
 from app.tts import voice_registry, sanitize_text, generate_speech, build_output_filename, TTSGenerationError
 from app.audio.player import AudioPlayerManager
 from app.audio.paths import resolve_audio_path, locate_audio_folder
@@ -243,7 +243,8 @@ def _apply_sequence_schedule(seq, repeat_type, schedule_date, schedule_time):
     repeat_type, schedule_date, schedule_time = clean
 
     conflict = find_time_conflict(repeat_type, schedule_date, schedule_time,
-                                  exclude=('seq', seq.id) if seq.id else None)
+                                  exclude=('seq', seq.id) if seq.id else None,
+                                  duration=item_duration(seq))
     if conflict:
         return time_conflict_message(conflict)
 

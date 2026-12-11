@@ -555,3 +555,131 @@ def test_engine_plays_only_one_of_two_clashing_schedules(app, monkeypatch):
 
         assert len(played) == 1
         assert Log.query.filter(Log.description.like('Schedule Skipped%')).count() == 1
+
+
+# ---------------------------------------------------------------------------
+# Playing time: a schedule may not start while another is still playing
+# ---------------------------------------------------------------------------
+
+def _no_chimes(app):
+    from app.models import Setting
+    with app.app_context():
+        Setting.set_val('chime_enabled', 'false')
+        db.session.commit()
+
+
+def _make_ann_len(app, title, seconds):
+    with app.app_context():
+        ann = Announcement(title=title, audio_file=f'{title}.wav', duration=seconds)
+        db.session.add(ann)
+        db.session.commit()
+        return ann.id
+
+
+def test_start_during_another_schedules_playing_time_is_declined(auth_client, app):
+    _no_chimes(app)
+    long_id = _make_ann_len(app, 'Long Prayer', 300)   # 5 minutes
+    short_id = _make_ann_len(app, 'Short Bell', 20)
+    auth_client.post('/schedules/create', data={
+        'announcement_id': long_id, 'repeat_type': 'Daily', 'schedule_time': '07:00'
+    }, follow_redirects=True)
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': short_id, 'repeat_type': 'Daily', 'schedule_time': '07:03'
+    }, follow_redirects=True)
+    assert b'Schedule overlap' in res.data
+    assert b'until about 07:05' in res.data
+    with app.app_context():
+        assert Schedule.query.filter_by(announcement_id=short_id).count() == 0
+
+    # Once the long one has finished, the slot is free
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': short_id, 'repeat_type': 'Daily', 'schedule_time': '07:06'
+    }, follow_redirects=True)
+    assert b'Schedule created successfully' in res.data
+
+
+def test_long_new_schedule_running_into_existing_one_is_declined(auth_client, app):
+    _no_chimes(app)
+    bell_id = _make_ann_len(app, 'Fixed Bell', 20)
+    long_id = _make_ann_len(app, 'Long Speech', 600)   # 10 minutes
+    auth_client.post('/schedules/create', data={
+        'announcement_id': bell_id, 'repeat_type': 'Weekly', 'weekly_day': 'Monday', 'schedule_time': '09:05'
+    }, follow_redirects=True)
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': long_id, 'repeat_type': 'Once',
+        'schedule_date': '2099-01-05', 'schedule_time': '09:00'   # a Monday
+    }, follow_redirects=True)
+    assert b'Schedule overlap' in res.data
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': long_id, 'repeat_type': 'Once',
+        'schedule_date': '2099-01-06', 'schedule_time': '09:00'   # a Tuesday
+    }, follow_redirects=True)
+    assert b'Schedule created successfully' in res.data
+
+
+def test_chimes_count_towards_playing_time(auth_client, app, monkeypatch):
+    import app.models as models
+    monkeypatch.setattr(models, 'chime_seconds', lambda: 60.0)
+    a_id = _make_ann_len(app, 'Chimed', 50)    # 50 s + 60 s chimes = 1 min 50 s
+    b_id = _make_ann_len(app, 'After Chimes', 10)
+    auth_client.post('/schedules/create', data={
+        'announcement_id': a_id, 'repeat_type': 'Daily', 'schedule_time': '10:00'
+    }, follow_redirects=True)
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': b_id, 'repeat_type': 'Daily', 'schedule_time': '10:01'
+    }, follow_redirects=True)
+    assert b'Schedule overlap' in res.data
+
+
+def test_playing_past_midnight_blocks_next_day(auth_client, app):
+    _no_chimes(app)
+    late_id = _make_ann_len(app, 'Late Notice', 300)
+    early_id = _make_ann_len(app, 'Early Notice', 10)
+    auth_client.post('/schedules/create', data={
+        'announcement_id': late_id, 'repeat_type': 'Weekly', 'weekly_day': 'Sunday', 'schedule_time': '23:58'
+    }, follow_redirects=True)
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': early_id, 'repeat_type': 'Weekly', 'weekly_day': 'Monday', 'schedule_time': '00:01'
+    }, follow_redirects=True)
+    assert b'Schedule overlap' in res.data
+
+
+def test_sequence_length_is_used(auth_client, app):
+    from app.models import AnnouncementSequence, AnnouncementSequenceItem
+    _no_chimes(app)
+    ann_id = _make_ann_len(app, 'After Sequence', 10)
+    with app.app_context():
+        seq = AnnouncementSequence(name='Long Sequence')
+        seq.items = [AnnouncementSequenceItem(item_order=1, item_type=AnnouncementSequenceItem.TYPE_AUDIO, audio_file='x.wav',
+                                              duration=200, delay_after=40)]   # 4 minutes
+        seq.status = AnnouncementSequence.STATUS_SCHEDULED
+        seq.repeat_type, seq.schedule_time = 'Daily', '12:00'
+        db.session.add(seq)
+        db.session.commit()
+
+    res = auth_client.post('/schedules/create', data={
+        'announcement_id': ann_id, 'repeat_type': 'Daily', 'schedule_time': '12:03'
+    }, follow_redirects=True)
+    assert b'Schedule overlap' in res.data
+
+
+def test_engine_skips_item_due_while_another_is_still_playing(app, monkeypatch):
+    from datetime import datetime, timedelta
+    from app.models import Log, Setting
+    from app.scheduler.engine import scheduler_engine
+
+    with app.app_context():
+        Setting.set_val('chime_enabled', 'false')
+        db.session.commit()
+        start = datetime(2099, 1, 5, 7, 0, 5)
+        assert scheduler_engine._claim_slot(start, 'ann_1', 'Long', 300)
+        # 3 minutes later, still playing: another item is skipped and logged once
+        later = start + timedelta(minutes=3)
+        assert not scheduler_engine._claim_slot(later, 'ann_2', 'Other', 10)
+        assert not scheduler_engine._claim_slot(later + timedelta(seconds=10), 'ann_2', 'Other', 10)
+        assert Log.query.filter(Log.description.like('Schedule Skipped%')).count() == 1
+        # after it finishes, the next item plays
+        assert scheduler_engine._claim_slot(start + timedelta(minutes=6), 'ann_2', 'Other', 10)

@@ -60,10 +60,10 @@ def auth_client(client, app):
 
 @pytest.fixture(autouse=True)
 def _reset_scheduler_slot_guard():
-    """The scheduler engine is a singleton; clear its per-minute slot claim between tests."""
+    """The scheduler engine is a singleton; clear its slot claim between tests."""
     from app.scheduler.engine import scheduler_engine
-    scheduler_engine._slot_minute = None
     scheduler_engine._slot_owner = None
     scheduler_engine._slot_owner_title = None
+    scheduler_engine._busy_until = None
     scheduler_engine._slot_skipped = set()
     yield

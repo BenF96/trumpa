@@ -4,7 +4,8 @@ import logging
 from datetime import datetime, timedelta
 import pytz
 from apscheduler.schedulers.background import BackgroundScheduler
-from app.models import db, Schedule, Announcement, Log, Setting, TTSAnnouncement, AnnouncementSequence
+from app.models import db, Schedule, Announcement, Log, Setting, TTSAnnouncement, AnnouncementSequence, \
+    item_duration, play_seconds
 from app.audio.player import audio_player
 from app.audio.paths import resolve_audio_path
 from app.sequences import sequence_runner
@@ -23,30 +24,33 @@ class SchedulerEngine:
             cls._instance = super(SchedulerEngine, cls).__new__(cls)
             cls._instance.scheduler = BackgroundScheduler(daemon=True)
             cls._instance.is_running = False
-            cls._instance._slot_minute = None
             cls._instance._slot_owner = None
             cls._instance._slot_owner_title = None
+            cls._instance._busy_until = None
             cls._instance._slot_skipped = set()
         return cls._instance
 
-    def _claim_slot(self, now, key, title):
+    def _claim_slot(self, now, key, title, duration):
         """
-        Only one schedule may play per minute. The first item to fire claims the
-        minute; any other item due in that same minute (a clash saved before
-        clash checks existed) is skipped and logged once instead of playing
-        over it.
+        Only one schedule may play at a time. The first item to fire holds the
+        speakers for its length (plus chimes); any other item due while it is
+        still playing (a clash saved before clash checks existed) is skipped and
+        logged once instead of playing over it.
         """
-        minute = now.strftime('%Y-%m-%d %H:%M')
-        if self._slot_minute != minute:
-            self._slot_minute, self._slot_owner, self._slot_skipped = minute, None, set()
-        if self._slot_owner in (None, key):
-            if self._slot_owner is None:
-                self._slot_owner, self._slot_owner_title = key, title
+        now = now.replace(tzinfo=None)
+        if self._busy_until is None or now >= self._busy_until:
+            self._slot_owner, self._slot_owner_title = key, title
+            self._busy_until = now + timedelta(seconds=play_seconds(duration))
+            self._slot_skipped = set()
             return True
-        if key not in self._slot_skipped:
-            self._slot_skipped.add(key)
-            msg = (f"Schedule Skipped - '{title}' was due at {minute} but '{self._slot_owner_title}' "
-                   f"is already playing in that time slot. Move one of them to a different time.")
+        if self._slot_owner == key:
+            return True
+        due = now.strftime('%Y-%m-%d %H:%M')
+        if (key, due) not in self._slot_skipped:
+            self._slot_skipped.add((key, due))
+            msg = (f"Schedule Skipped - '{title}' was due at {due} but '{self._slot_owner_title}' "
+                   f"is still playing (until about {self._busy_until.strftime('%H:%M:%S')}). "
+                   f"Move one of them to a different time.")
             logger.warning(msg)
             db.session.add(Log(event_type='Error', description=msg))
             db.session.commit()
@@ -138,7 +142,7 @@ class SchedulerEngine:
 
                     if should_trigger:
                         title = sched.announcement.title
-                        if self._claim_slot(now, f"ann_{sched.id}", title):
+                        if self._claim_slot(now, f"ann_{sched.id}", title, item_duration(sched)):
                             self.execute_announcement(sched)
 
                 self.check_tts_schedules(now)
@@ -183,7 +187,7 @@ class SchedulerEngine:
             elif seq.repeat_type == 'Monthly':
                 should_trigger = seq.schedule_date == current_day_of_month
 
-            if should_trigger and not self._claim_slot(now, f"seq_{seq.id}", seq.name):
+            if should_trigger and not self._claim_slot(now, f"seq_{seq.id}", seq.name, item_duration(seq)):
                 continue
 
             if should_trigger:
@@ -243,7 +247,7 @@ class SchedulerEngine:
             elif tts.repeat_type == 'Monthly':
                 should_trigger = tts.schedule_date == current_day_of_month
 
-            if should_trigger and self._claim_slot(now, f"tts_{tts.id}", tts.title):
+            if should_trigger and self._claim_slot(now, f"tts_{tts.id}", tts.title, item_duration(tts)):
                 self.execute_tts_announcement(tts, revert_after_play=(tts.repeat_type == 'Once'))
 
     def execute_tts_announcement(self, tts, revert_after_play=False):

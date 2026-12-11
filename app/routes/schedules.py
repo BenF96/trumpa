@@ -1,6 +1,6 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from app.models import db, Schedule, Announcement, AnnouncementSequence, TTSAnnouncement, Log, normalize_schedule_slot, \
-    find_time_conflict, time_conflict_message, validate_schedule_input, SCHEDULE_REPEAT_TYPES
+    find_time_conflict, time_conflict_message, validate_schedule_input, SCHEDULE_REPEAT_TYPES, item_duration
 
 schedules_bp = Blueprint('schedules', __name__)
 
@@ -25,9 +25,9 @@ def _duplicate_message(title, existing_slot):
     return f"Duplicate schedule declined: '{title}' is already scheduled ({when})."
 
 
-def _reject_if_slot_taken(repeat_type, schedule_date, schedule_time, exclude=None, suffix=''):
-    """Flashes and returns True if another active schedule already plays at this time."""
-    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=exclude)
+def _reject_if_slot_taken(repeat_type, schedule_date, schedule_time, exclude=None, suffix='', duration=None):
+    """Flashes and returns True if another schedule would be playing at the same time."""
+    conflict = find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=exclude, duration=duration)
     if conflict:
         flash(time_conflict_message(conflict) + suffix, 'danger')
         return True
@@ -257,7 +257,7 @@ def create():
             flash(msg, 'danger')
             return redirect(url_for('schedules.index'))
 
-        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time):
+        if _reject_if_slot_taken(repeat_type, schedule_date, schedule_time, duration=item_duration(ann)):
             return redirect(url_for('schedules.index'))
 
         schedule = Schedule(

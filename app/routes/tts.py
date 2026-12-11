@@ -26,7 +26,7 @@ from flask import (
 
 from app.audio.player import AudioPlayerManager, audio_player
 from app.models import db, Announcement, Log, TTSAnnouncement, Setting, \
-    find_time_conflict, time_conflict_message, validate_schedule_input
+    find_time_conflict, time_conflict_message, validate_schedule_input, item_duration
 from app.tts import (
     TTSGenerationError,
     build_output_filename,
@@ -246,7 +246,8 @@ def _apply_schedule(tts, repeat_type, schedule_date, schedule_time):
     repeat_type, schedule_date, schedule_time = clean
 
     conflict = find_time_conflict(repeat_type, schedule_date, schedule_time,
-                                  exclude=('tts', tts.id) if tts.id else None)
+                                  exclude=('tts', tts.id) if tts.id else None,
+                                  duration=item_duration(tts))
     if conflict:
         return time_conflict_message(conflict)
 

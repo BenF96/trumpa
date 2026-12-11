@@ -1,4 +1,5 @@
-from datetime import datetime
+import os
+from datetime import datetime, timedelta
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -490,24 +491,57 @@ def _slot_fires_on(slot, day):
     return day.strftime('%Y-%m-%d') == date_str  # Once
 
 
-def slots_overlap(a, b):
-    """True if two normalized slots can ever play at the same minute."""
-    if a[2] != b[2]:
-        return False
-    for one, other in ((a, b), (b, a)):
+# The scheduler polls every 10 seconds, so playback can start up to 10 s late.
+SCHEDULER_TICK_SLACK = 10
+# Every schedule holds at least its own start minute, even with unknown length.
+MIN_SLOT_SECONDS = 60
+# How far ahead two repeating patterns are compared (covers every weekday/month-day mix).
+_PATTERN_SEARCH_DAYS = 4 * 366
+
+
+def _slot_seconds(slot):
+    """Start of a normalized slot as seconds after midnight, or None if unreadable."""
+    try:
+        hh, mm = slot[2].split(':')[:2]
+        return int(hh) * 3600 + int(mm) * 60
+    except (ValueError, AttributeError):
+        return None
+
+
+def _slots_share_day(a, b, offset):
+    """True if there is a day on which `a` fires while `b` fires `offset` days later."""
+    shift = timedelta(days=offset)
+    for one, other, step in ((a, b, shift), (b, a, -shift)):
         if one[0] == 'Once':
             try:
                 day = datetime.strptime(one[1], '%Y-%m-%d').date()
             except ValueError:
                 return True
-            return _slot_fires_on(other, day)
-    ra, da = a[0], a[1]
-    rb, dbb = b[0], b[1]
-    if 'Daily' in (ra, rb):
+            return _slot_fires_on(other, day + step)
+    if 'Daily' in (a[0], b[0]):
         return True
-    if ra == rb:
-        return da == dbb
-    return True  # Weekly vs Monthly: some month day eventually lands on that weekday
+    first = scheduler_now().date()
+    return any(_slot_fires_on(a, first + timedelta(days=i)) and
+               _slot_fires_on(b, first + timedelta(days=i) + shift)
+               for i in range(_PATTERN_SEARCH_DAYS))
+
+
+def slots_overlap(a, b, a_seconds=MIN_SLOT_SECONDS, b_seconds=MIN_SLOT_SECONDS):
+    """
+    True if two normalized slots can ever be playing at the same moment, given
+    how many seconds each one occupies from its start time. With the default
+    lengths this is "same start minute". Playback that runs past midnight is
+    compared against the next day's schedules.
+    """
+    start_a, start_b = _slot_seconds(a), _slot_seconds(b)
+    if start_a is None or start_b is None:
+        return a[2] == b[2]
+    for offset in (-1, 0, 1):  # b starts on a's day + offset
+        b_from = start_b + offset * 86400
+        if start_a < b_from + b_seconds and b_from < start_a + a_seconds:
+            if _slots_share_day(a, b, offset):
+                return True
+    return False
 
 
 def _slot_is_live(slot):
@@ -517,7 +551,43 @@ def _slot_is_live(slot):
     return slot[1] >= scheduler_now().strftime('%Y-%m-%d')
 
 
-def find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=None):
+def chime_seconds():
+    """Seconds the notification chimes add around every scheduled playback."""
+    try:
+        if Setting.get_val('chime_enabled', 'true').lower() != 'true':
+            return 0.0
+        count = sum(Setting.get_val(key, 'true').lower() == 'true' for key in ('chime_before', 'chime_after'))
+        if not count:
+            return 0.0
+        from app.audio.paths import resolve_audio_path
+        from app.audio.player import AudioPlayerManager
+        path = resolve_audio_path(Setting.get_val('chime_file', 'ring_notification.mp3'))
+        if not path or not os.path.exists(path):
+            return 0.0
+        return count * (AudioPlayerManager.get_audio_duration(path) or 0.0)
+    except Exception:
+        return 0.0
+
+
+def item_duration(item):
+    """Audio length in seconds of what a schedule plays (0.0 when unknown)."""
+    if item is None:
+        return 0.0
+    if isinstance(item, Schedule):
+        return item_duration(item.announcement)
+    if isinstance(item, AnnouncementSequence):
+        return float(item.total_duration or 0.0)
+    return float(getattr(item, 'duration', 0.0) or 0.0)
+
+
+def play_seconds(duration, chimes=None, slack=0):
+    """How long a playback occupies the speakers: audio plus chimes (plus slack), at least the start minute."""
+    if chimes is None:
+        chimes = chime_seconds()
+    return max(float(MIN_SLOT_SECONDS), (duration or 0.0) + chimes + slack)
+
+
+def find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=None, duration=None):
     """
     Looks for any saved schedule (audio, sequence or TTS) that would play at
     the same date and time as the given setup. Disabled schedules count too:
@@ -525,43 +595,73 @@ def find_time_conflict(repeat_type, schedule_date, schedule_time, exclude=None):
     `exclude` is a (kind, id) tuple with kind in 'ann' / 'seq' / 'tts' naming
     the item being edited.
 
+    `duration` is the audio length in seconds of what this schedule plays;
+    when left out it is read from the `exclude` item. A schedule occupies its
+    start time plus that length plus the chimes, so a clash is any overlap in
+    playing time, not just the same start minute.
+
     Returns a dict describing the clashing schedule, or None.
     """
     target = normalize_schedule_slot(repeat_type, schedule_date, schedule_time)
     if not _slot_is_live(target):
         return None
+    if duration is None and exclude:
+        model = {'ann': Schedule, 'seq': AnnouncementSequence, 'tts': TTSAnnouncement}.get(exclude[0])
+        duration = item_duration(db.session.get(model, exclude[1])) if model else 0.0
+    chimes = chime_seconds()
+    target_seconds = play_seconds(duration, chimes)
 
     candidates = []
     for s in Schedule.query.all():
         title = s.announcement.title if s.announcement else f"Announcement #{s.announcement_id}"
-        candidates.append(('ann', s.id, 'Audio', title, s.slot, bool(s.enabled)))
+        candidates.append(('ann', s.id, 'Audio', title, s.slot, bool(s.enabled), item_duration(s)))
     for seq in AnnouncementSequence.query.filter(
             AnnouncementSequence.status != AnnouncementSequence.STATUS_ARCHIVED,
             AnnouncementSequence.schedule_time.isnot(None)).all():
         candidates.append(('seq', seq.id, 'Sequence', seq.name,
                            normalize_schedule_slot(seq.repeat_type, seq.schedule_date, seq.schedule_time),
-                           seq.status == AnnouncementSequence.STATUS_SCHEDULED))
+                           seq.status == AnnouncementSequence.STATUS_SCHEDULED, item_duration(seq)))
     for tts in TTSAnnouncement.query.filter(
             TTSAnnouncement.status != TTSAnnouncement.STATUS_ARCHIVED,
             TTSAnnouncement.schedule_time.isnot(None)).all():
         candidates.append(('tts', tts.id, 'TTS', tts.title,
                            normalize_schedule_slot(tts.repeat_type, tts.schedule_date, tts.schedule_time),
-                           tts.status == TTSAnnouncement.STATUS_SCHEDULED))
+                           tts.status == TTSAnnouncement.STATUS_SCHEDULED, item_duration(tts)))
 
     # Report an enabled clash ahead of a disabled one
     candidates.sort(key=lambda c: not c[5])
-    for kind, item_id, label, title, slot, enabled in candidates:
+    for kind, item_id, label, title, slot, enabled, length in candidates:
         if exclude and (kind, item_id) == tuple(exclude):
             continue
-        if _slot_is_live(slot) and slots_overlap(target, slot):
+        # Pad both by the poll interval: either one may start up to 10 s late.
+        if _slot_is_live(slot) and slots_overlap(
+                target, slot,
+                play_seconds(duration, chimes, SCHEDULER_TICK_SLACK),
+                play_seconds(length, chimes, SCHEDULER_TICK_SLACK)):
             return {'kind': kind, 'id': item_id, 'label': label, 'title': title, 'slot': slot,
-                    'enabled': enabled}
+                    'enabled': enabled, 'seconds': play_seconds(length, chimes),
+                    'target': target, 'target_seconds': target_seconds}
     return None
+
+
+def _until(slot, seconds):
+    """Clock time (HH:MM, rounded up) at which a playback starting at `slot` ends."""
+    start = _slot_seconds(slot) or 0
+    end = start + int(seconds + 59) // 60 * 60
+    return f"{end // 3600 % 24:02d}:{end // 60 % 60:02d}"
 
 
 def time_conflict_message(conflict):
     repeat, date_str, time_str = conflict['slot']
     when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+    target = conflict.get('target')
+    if target and target[2] != time_str:
+        # Different start minutes, so the overlap comes from playing time.
+        off = '' if conflict.get('enabled', True) else ', currently disabled'
+        return (f"Schedule overlap: {conflict['label']} '{conflict['title']}' ({when}{off}) plays "
+                f"until about {_until(conflict['slot'], conflict['seconds'])}, and this schedule would "
+                f"play from {target[2]} until about {_until(target, conflict['target_seconds'])}. "
+                f"Choose a time when nothing else is playing.")
     if conflict.get('enabled', True):
         return (f"Time slot taken: {conflict['label']} '{conflict['title']}' is already scheduled "
                 f"({when}). Choose a different time.")
