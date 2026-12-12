@@ -164,6 +164,13 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 }
 
+                const specsFan = document.getElementById('system-fan-tag');
+                if (specsFan) {
+                    specsFan.innerText = data.fan
+                        ? `${Number(data.fan.rpm).toLocaleString('en-US')} RPM (${data.fan.level})`
+                        : 'Not available';
+                }
+
                 if (fanVal) {
                     const fan = data.fan;
                     if (!fan) {

@@ -281,6 +281,7 @@
                         <div><span class="trumpa-tag">CPU:</span> {{ system_info.cpu }}</div>
                         <div><span class="trumpa-tag">Memory:</span> {{ system_info.memory }}</div>
                         <div><span class="trumpa-tag">Uptime:</span> <span id="system-uptime-tag">{{ uptime }}</span></div>
+                        <div><span class="trumpa-tag">Fan:</span> <span id="system-fan-tag">{% if fan %}{{ '{:,}'.format(fan.rpm) }} RPM ({{ fan.level }}){% else %}Not available{% endif %}</span></div>
                         <div><span class="trumpa-tag">PA System:</span> TRUMPA v{{ trumpa_version }}</div>
                     </div>
                 </div>
@@ -291,5 +292,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=2.2.0"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=2.3.0"></script>
 {% endblock %}

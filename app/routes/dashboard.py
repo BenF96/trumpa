@@ -221,6 +221,7 @@ def index():
         player_status=player_status,
         uptime=uptime,
         system_info=get_system_info(),
+        fan=get_fan_status(),
         category_labels=cat_labels,
         category_values=cat_values,
         now=datetime.now()

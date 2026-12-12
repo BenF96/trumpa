@@ -65,3 +65,11 @@ def test_stats_include_fan(monkeypatch, auth_client):
     monkeypatch.setattr(dashboard, 'get_fan_status', lambda: {'rpm': 3010, 'percent': 29, 'level': 'Low'})
     assert auth_client.get('/stats/system').get_json()['fan']['rpm'] == 3010
     assert 'id="fan-val"' in auth_client.get('/').get_data(as_text=True)
+
+
+def test_system_specs_shows_fan(monkeypatch, auth_client):
+    monkeypatch.setattr(dashboard, 'get_fan_status', lambda: {'rpm': 5242, 'percent': 49, 'level': 'Medium'})
+    html = auth_client.get('/').get_data(as_text=True)
+    assert 'id="system-fan-tag">5,242 RPM (Medium)</span>' in html
+    monkeypatch.setattr(dashboard, 'get_fan_status', lambda: None)
+    assert 'id="system-fan-tag">Not available</span>' in auth_client.get('/').get_data(as_text=True)
