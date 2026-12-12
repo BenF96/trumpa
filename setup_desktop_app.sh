@@ -33,7 +33,7 @@ Name=TRUMPA PA System
 GenericName=Public Announcement System
 Comment=Manage and play automated public announcements and sequences
 Exec=$APP_DIR/launch_app.sh
-Icon=audio-speakers
+Icon=$APP_DIR/app/static/img/trumpa-logo.png
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 StartupNotify=true
@@ -60,7 +60,7 @@ Type=Application
 Name=TRUMPA PA System
 Comment=Open the TRUMPA app window (maximized) when the desktop starts
 Exec=$APP_DIR/launch_app.sh
-Icon=audio-speakers
+Icon=$APP_DIR/app/static/img/trumpa-logo.png
 Terminal=false
 X-GNOME-Autostart-enabled=true"
 echo "$AUTOSTART_CONTENT" > "$AUTOSTART_DIR/trumpa-app.desktop"
