@@ -299,6 +299,7 @@ def health_check():
     from app.scheduler.engine import scheduler_engine
     return jsonify({
         'status': 'healthy' if db_ok else 'unhealthy',
+        'version': current_app.config.get('TRUMPA_VERSION'),
         'database': 'connected' if db_ok else 'error',
         'scheduler': 'running' if scheduler_engine.is_running else 'stopped',
         'audio_player': audio_player.status,

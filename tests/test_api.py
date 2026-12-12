@@ -48,3 +48,12 @@ def test_api_recorder_endpoints(auth_client):
     res = auth_client.post('/api/recorder/cancel')
     assert res.status_code == 200
     assert res.get_json()['success'] is True
+
+
+def test_version_shown_in_health_and_pages(client, auth_client):
+    from app.version import __version__
+    assert __version__ == '1.29.12122026'
+    assert client.get('/api/health').get_json()['version'] == __version__
+    page = auth_client.get('/').get_data(as_text=True)
+    assert f'Offline PA System v{__version__}' in page
+    assert f'TRUMPA v{__version__}' in page

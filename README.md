@@ -1,4 +1,6 @@
-# TRUMPA - Offline Public Announcement Management System (v1.0.0)
+# TRUMPA - Offline Public Announcement Management System (v1.29.12122026)
+
+Version format: `MAJOR.DEPLOYS.DDMMYYYY` (1 · number of deployed updates · deploy date). The version is set in `app/version.py`.
 
 **TRUMPA** is a completely offline, autonomous Public Announcement Management System for a dedicated 64-bit ARM Linux device (Debian 13 "trixie", labwc desktop) with a touchscreen and speakers.
 

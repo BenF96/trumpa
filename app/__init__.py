@@ -86,6 +86,13 @@ def create_app(config_class=Config):
     from app import session_timeout
     session_timeout.init_app(app)
 
+    from app.version import __version__
+    app.config['TRUMPA_VERSION'] = __version__
+
+    @app.context_processor
+    def inject_version():
+        return {'trumpa_version': __version__}
+
     # Register Blueprints
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
