@@ -1257,3 +1257,14 @@ button:active, .btn:active, .btn-player:active {
     touch-action: none;
 }
 #standby-overlay.active { display: block; }
+
+/* ===== TRUMPA logo (app/static/img/trumpa-logo.svg) ===== */
+.brand-logo.brand-logo-img {
+    background: none;
+    border: none;
+    padding: 0;
+    overflow: hidden;
+    box-shadow: 0 4px 14px var(--rpi-red-glow);
+}
+.brand-logo.brand-logo-img img { display: block; width: 100%; height: 100%; }
+.trumpa-mark { display: inline-block; flex-shrink: 0; }

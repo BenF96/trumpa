@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="TRUMPA">
+  <defs>
+    <linearGradient id="trumpa-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e3284f"/>
+      <stop offset="1" stop-color="#a80024"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#trumpa-bg)"/>
+  <g fill="#fff">
+    <!-- mouthpiece -->
+    <rect x="8" y="25" width="7" height="12" rx="2.5"/>
+    <!-- horn: tube flaring into the bell (crossbar of the T) -->
+    <path d="M15 27.5 H27 L41 17 Q43 16 43 18.5 V43.5 Q43 46 41 45 L27 34.5 H15 Z"/>
+    <!-- handgrip (stem of the T) -->
+    <rect x="19" y="34" width="6" height="16" rx="3"/>
+  </g>
+  <!-- sound waves -->
+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round">
+    <path d="M48 24.5 Q52 31 48 37.5"/>
+    <path d="M53.5 19.5 Q60 31 53.5 42.5" opacity="0.75"/>
+  </g>
+</svg>
