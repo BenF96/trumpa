@@ -31,6 +31,7 @@ document.addEventListener('DOMContentLoaded', function() {
         fetch('/api/player/status')
             .then(res => res.json())
             .then(data => {
+                document.dispatchEvent(new CustomEvent('trumpa:player-status', { detail: data }));
                 if (titleEl) titleEl.innerText = data.current_title || 'No Track Playing';
                 if (currentTimeEl) currentTimeEl.innerText = formatTime(data.current_time || 0);
                 if (durationEl) durationEl.innerText = formatTime(data.duration || 0);
@@ -217,3 +218,57 @@ function playAnnouncement(id, title, audioFile) {
         }
     });
 }
+
+// ---------------------------------------------------------------------------
+// Grey row players (Audio Library): play the file on the PA speakers and follow
+// the device player's progress. Status comes from the player bar's 1 s poll.
+// ---------------------------------------------------------------------------
+(function () {
+    function fmt(secs) {
+        secs = Math.max(0, Math.floor(secs || 0));
+        return Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+    }
+    function baseName(path) { return (path || '').split(/[\\/]/).pop(); }
+
+    function render(st) {
+        const playingFile = st && (st.status === 'playing' || st.status === 'paused') ? baseName(st.current_file) : null;
+        document.querySelectorAll('.pa-mini').forEach(function (box) {
+            const isCurrent = playingFile && box.dataset.file === playingFile;
+            const total = isCurrent && st.duration > 0 ? st.duration : parseFloat(box.dataset.duration || '0');
+            const pos = isCurrent ? (st.current_time || 0) : 0;
+            box.classList.toggle('is-playing', !!isCurrent);
+            const icon = box.querySelector('.pa-mini-btn i');
+            if (icon) icon.className = isCurrent ? 'fas fa-stop' : 'fas fa-play';
+            const btn = box.querySelector('.pa-mini-btn');
+            if (btn) btn.title = isCurrent ? 'Stop the PA speakers' : 'Play on the PA speakers';
+            const fill = box.querySelector('.pa-mini-fill');
+            if (fill) fill.style.width = (total > 0 ? Math.min(100, pos / total * 100) : 0) + '%';
+            const time = box.querySelector('.pa-mini-time');
+            if (time) time.textContent = isCurrent ? fmt(pos) + ' / ' + fmt(total) : fmt(total);
+        });
+    }
+
+    document.addEventListener('trumpa:player-status', function (e) { render(e.detail); });
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.pa-mini-btn');
+        if (!btn) return;
+        const box = btn.closest('.pa-mini');
+        const stop = box.classList.contains('is-playing');
+        btn.disabled = true;
+        fetch(stop ? '/api/player/stop' : '/api/player/play', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: stop ? '{}' : JSON.stringify({ audio_file: box.dataset.file, title: box.dataset.file })
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (!data.success) alert('Playback error: ' + data.message);
+            if (data.status) render(data.status);
+        })
+        .catch(function () {})
+        .finally(function () { btn.disabled = false; });
+    });
+
+    document.addEventListener('DOMContentLoaded', function () { render(null); });
+})();

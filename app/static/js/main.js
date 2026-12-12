@@ -324,7 +324,7 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     document.addEventListener('click', function (e) {
-        if (e.target.closest('.btn-play-announcement, .btn-play-sequence, .btn-tts-play, #player-play-btn')) {
+        if (e.target.closest('.btn-play-announcement, .btn-play-sequence, .btn-tts-play, .pa-mini-btn, #player-play-btn')) {
             if (current && !current.paused) {
                 try { current.pause(); } catch (err) {}
             }

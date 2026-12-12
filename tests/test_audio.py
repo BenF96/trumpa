@@ -28,16 +28,17 @@ def test_audio_upload_and_delete(auth_client, app):
     assert not os.path.exists(upload_path)
 
 
-def test_audio_library_has_play_on_pa_button(auth_client, app):
+def test_audio_library_grey_player_plays_on_pa(auth_client, app):
     # Library files can be played on the PA speakers, not only previewed in the browser
     path = os.path.join(app.config['UPLOAD_FOLDER'], 'pa_button_test.mp3')
     with open(path, 'wb') as f:
         f.write(b'\x00' * 64)
     try:
         page = auth_client.get('/audio/library').get_data(as_text=True)
-        assert 'Play on PA' in page
-        assert 'data-ann-file="pa_button_test.mp3"' in page
-        assert 'Preview (this device)' in page
+        # The grey row player plays on the PA speakers; no browser-only preview
+        assert 'class="pa-mini" data-file="pa_button_test.mp3"' in page
+        assert 'Play on PA' not in page
+        assert '<audio' not in page
     finally:
         os.remove(path)
 

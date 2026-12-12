@@ -36,11 +36,6 @@
             <h6 class="m-0 font-weight-bold mb-3">
                 <i class="fas fa-file-audio me-2 text-info"></i> Uploaded Audio Files
             </h6>
-            <p class="text-secondary small mb-3">
-                <i class="fas fa-circle-info me-1 text-info"></i>
-                <strong>Play on PA</strong> plays through the TRUMPA speakers. The small preview players play only on
-                the phone or PC you are using.
-            </p>
 
             {% if uploaded_files %}
             <div class="table-responsive">
@@ -50,8 +45,8 @@
                             <th style="min-width: 170px;">Filename</th>
                             <th style="min-width: 80px;">Size</th>
                             <th style="min-width: 90px;">Duration</th>
-                            <th style="min-width: 150px;" title="Plays on the device you are using, not on the PA speakers">Preview (this device)</th>
-                            <th class="text-end text-nowrap" style="min-width: 150px;">Action</th>
+                            <th style="min-width: 170px;">Play (PA speakers)</th>
+                            <th class="text-end text-nowrap" style="min-width: 70px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -64,15 +59,16 @@
                             <td data-label="Duration" class="text-nowrap">
                                 <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(f.duration or 0) }}s
                             </td>
-                            <td data-label="Preview">
-                                <audio controls class="table-audio-preview" style="height: 32px; width: 100%; min-width: 130px; max-width: 160px;">
-                                    <source src="{{ url_for('audio.serve_file', folder='uploads', filename=f.filename) }}">
-                                </audio>
+                            <td data-label="Play">
+                                <div class="pa-mini" data-file="{{ f.filename }}" data-duration="{{ '%.1f'|format(f.duration or 0) }}">
+                                    <button type="button" class="pa-mini-btn" title="Play on the PA speakers" aria-label="Play {{ f.filename }} on the PA speakers">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    <div class="pa-mini-track"><div class="pa-mini-fill"></div></div>
+                                    <span class="pa-mini-time"></span>
+                                </div>
                             </td>
                             <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-primary btn-sm me-1 btn-play-announcement" data-ann-id="" data-ann-title="{{ f.filename }}" data-ann-file="{{ f.filename }}" title="Play on the PA speakers">
-                                    <i class="fas fa-bullhorn"></i> Play on PA
-                                </button>
                                 {% if f.filename == 'ring_notification.mp3' %}
                                 <button type="button" class="btn btn-secondary btn-sm" disabled title="Default system notification sound cannot be deleted"><i class="fas fa-lock"></i></button>
                                 {% else %}
@@ -107,8 +103,8 @@
                             <th style="min-width: 85px;">Duration</th>
                             <th style="min-width: 130px;">Recorded At</th>
                             <th style="min-width: 130px;">Notes</th>
-                            <th style="min-width: 150px;" title="Plays on the device you are using, not on the PA speakers">Preview (this device)</th>
-                            <th class="text-end text-nowrap" style="min-width: 150px;">Action</th>
+                            <th style="min-width: 170px;">Play (PA speakers)</th>
+                            <th class="text-end text-nowrap" style="min-width: 70px;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -128,15 +124,16 @@
                                     {{ r.notes or '-' }}
                                 </div>
                             </td>
-                            <td data-label="Preview">
-                                <audio controls class="table-audio-preview" style="height: 32px; width: 100%; min-width: 130px; max-width: 160px;">
-                                    <source src="{{ url_for('audio.serve_file', folder='recordings', filename=r.filename) }}">
-                                </audio>
+                            <td data-label="Play">
+                                <div class="pa-mini" data-file="{{ r.filename }}" data-duration="{{ '%.1f'|format(r.duration or 0) }}">
+                                    <button type="button" class="pa-mini-btn" title="Play on the PA speakers" aria-label="Play {{ r.filename }} on the PA speakers">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    <div class="pa-mini-track"><div class="pa-mini-fill"></div></div>
+                                    <span class="pa-mini-time"></span>
+                                </div>
                             </td>
                             <td class="text-end text-nowrap">
-                                <button type="button" class="btn btn-primary btn-sm me-1 btn-play-announcement" data-ann-id="" data-ann-title="{{ r.filename }}" data-ann-file="{{ r.filename }}" title="Play on the PA speakers">
-                                    <i class="fas fa-bullhorn"></i> Play on PA
-                                </button>
                                 <form method="POST" action="{{ url_for('audio.delete_file', folder='recordings', filename=r.filename) }}" class="d-inline" onsubmit="return confirm('Delete recording {{ r.filename }}?');">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                     <button type="submit" class="btn btn-danger btn-sm" title="Delete recording"><i class="fas fa-trash"></i></button>
