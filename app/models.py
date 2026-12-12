@@ -1,5 +1,6 @@
 import os
 from datetime import datetime, timedelta
+from app.dates import nice_date, nice_datetime, nice_time
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import UserMixin
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -87,6 +88,7 @@ class Recording(db.Model):
             'filename': self.filename,
             'duration': round(self.duration, 1) if self.duration is not None else 0.0,
             'recorded_at': self.recorded_at.strftime('%Y-%m-%d %H:%M') if self.recorded_at else '',
+            'recorded_at_display': nice_datetime(self.recorded_at),
             'notes': self.notes or ''
         }
 
@@ -248,12 +250,12 @@ class TTSAnnouncement(db.Model):
         if not self.is_scheduled:
             return 'Not scheduled'
         if self.repeat_type == 'Daily':
-            return f'Daily at {self.schedule_time}'
+            return f'Daily at {nice_time(self.schedule_time)}'
         if self.repeat_type == 'Weekly':
-            return f'Every {self.schedule_date or "Monday"} at {self.schedule_time}'
+            return f'Every {self.schedule_date or "Monday"} at {nice_time(self.schedule_time)}'
         if self.repeat_type == 'Monthly':
-            return f'Day {self.schedule_date or "1"} monthly at {self.schedule_time}'
-        return f'Once on {self.schedule_date or "today"} at {self.schedule_time}'
+            return f'Day {self.schedule_date or "1"} monthly at {nice_time(self.schedule_time)}'
+        return f'Once on {nice_date(self.schedule_date, "today")} at {nice_time(self.schedule_time)}'
 
     @property
     def text_preview(self):
@@ -385,12 +387,12 @@ class AnnouncementSequence(db.Model):
         if not self.is_scheduled:
             return 'Not scheduled'
         if self.repeat_type == 'Daily':
-            return f'Daily at {self.schedule_time}'
+            return f'Daily at {nice_time(self.schedule_time)}'
         if self.repeat_type == 'Weekly':
-            return f'Every {self.schedule_date or "Monday"} at {self.schedule_time}'
+            return f'Every {self.schedule_date or "Monday"} at {nice_time(self.schedule_time)}'
         if self.repeat_type == 'Monthly':
-            return f'Day {self.schedule_date or "1"} monthly at {self.schedule_time}'
-        return f'Once on {self.schedule_date or "today"} at {self.schedule_time}'
+            return f'Day {self.schedule_date or "1"} monthly at {nice_time(self.schedule_time)}'
+        return f'Once on {nice_date(self.schedule_date, "today")} at {nice_time(self.schedule_time)}'
 
     def to_dict(self):
         return {
@@ -653,7 +655,7 @@ def _until(slot, seconds):
 
 def time_conflict_message(conflict):
     repeat, date_str, time_str = conflict['slot']
-    when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+    when = f"{repeat} {nice_date(date_str)} at {nice_time(time_str)}" if date_str else f"{repeat} at {nice_time(time_str)}"
     target = conflict.get('target')
     if target and target[2] != time_str:
         # Different start minutes, so the overlap comes from playing time.
@@ -724,7 +726,7 @@ def validate_schedule_input(repeat_type, schedule_date, schedule_time, allow_pas
         except ValueError:
             return 'Schedule date must use the YYYY-MM-DD format.', None
         if not allow_past and when < now.replace(second=0, microsecond=0):
-            return (f"The date and time {date_str} {time_str} has already passed. "
+            return (f"The date and time {nice_date(date_str)} {nice_time(time_str)} has already passed. "
                     f"Choose a future date or time."), None
     elif repeat == 'Weekly':
         date_str = date_raw.capitalize()

@@ -10,6 +10,7 @@ from app.audio.player import AudioPlayerManager, audio_player
 from app.audio.paths import folder_path, resolve_audio_path, sync_recordings_with_disk
 from app.audio.recorder import audio_recorder
 from app.audio.processor import audio_processor
+from app.dates import nice_date, nice_time
 
 logger = logging.getLogger(__name__)
 
@@ -525,7 +526,7 @@ def studio_schedule():
         duplicate = Schedule.find_duplicate(ann.id, repeat_type, schedule_date, schedule_time)
         if duplicate:
             repeat, date_str, time_str = duplicate.slot
-            when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+            when = f"{repeat} {nice_date(date_str)} at {nice_time(time_str)}" if date_str else f"{repeat} at {nice_time(time_str)}"
             return jsonify({
                 'success': False,
                 'message': f"Duplicate schedule declined: '{ann.title}' is already scheduled ({when})."
@@ -558,11 +559,11 @@ def studio_schedule():
     db.session.add(sched)
     db.session.commit()
 
-    _log_event = Log(event_type='Schedule', description=f"Scheduled voice announcement '{ann.title}' ({repeat_type} at {schedule_time}).")
+    _log_event = Log(event_type='Schedule', description=f"Scheduled voice announcement '{ann.title}' ({repeat_type} at {nice_time(schedule_time)}).")
     db.session.add(_log_event)
     db.session.commit()
 
-    return jsonify({'success': True, 'message': f"Scheduled '{ann.title}' for {repeat_type} at {schedule_time}"})
+    return jsonify({'success': True, 'message': f"Scheduled '{ann.title}' for {repeat_type} at {nice_time(schedule_time)}"})
 
 @audio_bp.route('/audio/file/<folder>/<filename>')
 def serve_file(folder, filename):

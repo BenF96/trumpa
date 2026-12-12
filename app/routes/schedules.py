@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from app.models import db, Schedule, Announcement, AnnouncementSequence, TTSAnnouncement, Log, normalize_schedule_slot, \
     find_time_conflict, time_conflict_message, validate_schedule_input, SCHEDULE_REPEAT_TYPES, item_duration
+from app.dates import nice_date, nice_time
 
 schedules_bp = Blueprint('schedules', __name__)
 
@@ -25,7 +26,7 @@ def _same_slot(item, repeat_type, schedule_date, schedule_time):
 
 def _duplicate_message(title, existing_slot):
     repeat, date_str, time_str = existing_slot
-    when = f"{repeat} {date_str} at {time_str}" if date_str else f"{repeat} at {time_str}"
+    when = f"{repeat} {nice_date(date_str)} at {nice_time(time_str)}" if date_str else f"{repeat} at {nice_time(time_str)}"
     return f"Duplicate schedule declined: '{title}' is already scheduled ({when})."
 
 
@@ -323,7 +324,7 @@ def create():
         db.session.add(schedule)
         db.session.commit()
 
-        _log('Schedule', f"Created schedule for '{ann.title}' ({repeat_type} at {schedule_time}).")
+        _log('Schedule', f"Created schedule for '{ann.title}' ({repeat_type} at {nice_time(schedule_time)}).")
         flash(f"Schedule created successfully for '{ann.title}'.", 'success')
         return redirect(url_for('schedules.index'))
 

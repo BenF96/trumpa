@@ -182,7 +182,7 @@ def test_sequence_schedule_types(auth_client, app):
         assert seq.status == AnnouncementSequence.STATUS_SCHEDULED
         assert seq.repeat_type == 'Weekly'
         assert seq.schedule_date == 'Monday'
-        assert 'Every Monday at 08:00' in seq.schedule_summary
+        assert 'Every Monday at 8:00 AM' in seq.schedule_summary
 
     # 2. Monthly schedule
     auth_client.post(f'/sequences/schedule/{seq_id}', data={
@@ -195,7 +195,7 @@ def test_sequence_schedule_types(auth_client, app):
         assert seq.status == AnnouncementSequence.STATUS_SCHEDULED
         assert seq.repeat_type == 'Monthly'
         assert seq.schedule_date == '15'
-        assert 'Day 15 monthly at 09:30' in seq.schedule_summary
+        assert 'Day 15 monthly at 9:30 AM' in seq.schedule_summary
 
 
 def test_sequence_create_with_inline_schedule(auth_client, app):

@@ -112,7 +112,7 @@
                                 <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(r.duration or 0) }}s
                             </td>
                             <td data-label="Recorded At" class="text-nowrap small text-secondary">
-                                {{ r.recorded_at.strftime('%Y-%m-%d %H:%M') if r.recorded_at else '' }}
+                                {{ r.recorded_at|nice_datetime }}
                             </td>
                             <td data-label="Notes">
                                 <div class="small text-secondary text-truncate" style="max-width: 160px;" title="{{ r.notes or '-' }}">

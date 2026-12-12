@@ -190,7 +190,7 @@
                             <td data-label="Schedule">
                                 <span class="small">{{ ann.schedule_summary }}</span>
                                 {% if ann.last_played %}
-                                <div class="small text-secondary">Last: {{ ann.last_played.strftime('%b %d %H:%M') }}</div>
+                                <div class="small text-secondary">Last: {{ ann.last_played|nice_datetime }}</div>
                                 {% endif %}
                             </td>
                             <td class="text-end">

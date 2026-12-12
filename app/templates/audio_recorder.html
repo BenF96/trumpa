@@ -288,7 +288,7 @@
                                 </div>
                             </td>
                             <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">{{ rec.duration }}s</span></td>
-                            <td data-label="Recorded"><small class="text-secondary rec-date-text">{{ rec.recorded_at.strftime('%Y-%m-%d %H:%M') if rec.recorded_at else '' }}</small></td>
+                            <td data-label="Recorded"><small class="text-secondary rec-date-text">{{ rec.recorded_at|nice_datetime }}</small></td>
                             <td data-label="Notes"><small class="text-secondary rec-notes-text">{{ rec.notes or '-' }}</small></td>
                             <td data-label="Play">
                                 {{ pa_player(rec.filename, rec.duration) }}
@@ -530,5 +530,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.4.9"></script>
+<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.5.0"></script>
 {% endblock %}

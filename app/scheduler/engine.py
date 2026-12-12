@@ -9,6 +9,7 @@ from app.models import db, Schedule, Announcement, Log, Setting, TTSAnnouncement
 from app.audio.player import audio_player
 from app.audio.paths import resolve_audio_path
 from app.sequences import sequence_runner
+from app.dates import nice_date, nice_time
 
 logger = logging.getLogger(__name__)
 
@@ -345,7 +346,7 @@ class SchedulerEngine:
         # Log event
         log_entry = Log(
             event_type='Schedule',
-            description=f"Scheduled announcement '{ann.title}' triggered automatically ({schedule_obj.repeat_type} - {schedule_obj.schedule_time})."
+            description=f"Scheduled announcement '{ann.title}' triggered automatically ({schedule_obj.repeat_type} - {nice_time(schedule_obj.schedule_time)})."
         )
         db.session.add(log_entry)
         db.session.commit()

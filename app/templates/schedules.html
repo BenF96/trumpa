@@ -99,9 +99,9 @@
                     <td data-label="Repeat Rule" class="text-nowrap">
                         <span class="badge bg-secondary">{{ sched.repeat_type }}</span>
                     </td>
-                    <td data-label="Date / Day" class="text-nowrap">{{ sched.schedule_date or '-' }}</td>
+                    <td data-label="Date / Day" class="text-nowrap">{{ sched.schedule_date|nice_date('-') }}</td>
                     <td data-label="Time" class="text-nowrap">
-                        <i class="far fa-clock text-info me-1"></i> <strong>{{ sched.schedule_time }}</strong>
+                        <i class="far fa-clock text-info me-1"></i> <strong>{{ sched.schedule_time|nice_time }}</strong>
                     </td>
                     <td data-label="Status" class="text-nowrap">
                         {% if sched.enabled %}
@@ -110,7 +110,7 @@
                         <span class="badge-status badge-stopped">DISABLED</span>
                         {% endif %}
                     </td>
-                    <td data-label="Last Triggered" class="text-nowrap small text-secondary">{{ sched.last_played.strftime('%Y-%m-%d %H:%M') if sched.last_played else 'Never' }}</td>
+                    <td data-label="Last Triggered" class="text-nowrap small text-secondary">{{ sched.last_played|nice_datetime('Never') }}</td>
                     <td class="text-end text-nowrap">
                         <form method="POST" action="{{ sched.toggle_url }}" class="d-inline">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

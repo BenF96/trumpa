@@ -166,7 +166,7 @@ def test_dashboard_includes_scheduled_sequences(auth_client, app):
     assert res.status_code == 200
     assert b'Dashboard Test Sequence' in res.data
     assert b'SEQUENCE' in res.data
-    assert b'14:30' in res.data
+    assert b'2:30 PM' in res.data
     assert b'btn-play-sequence' in res.data
     assert f'data-seq-id="{seq_id}"'.encode('utf-8') in res.data
 

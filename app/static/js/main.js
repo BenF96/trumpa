@@ -175,8 +175,8 @@ document.addEventListener('DOMContentLoaded', function() {
         const clockEl = document.getElementById('system-clock');
         if (clockEl) {
             const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
+            const timeStr = now.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+            const dateStr = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             clockEl.innerHTML = `<i class="far fa-clock me-1"></i><span class="clock-date">${dateStr} - </span><strong>${timeStr}</strong>`;
         }
     }

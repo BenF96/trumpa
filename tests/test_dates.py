@@ -1,0 +1,33 @@
+"""Dates show as "Dec 12, 2026" and times in 12-hour format."""
+from datetime import datetime
+from app.dates import nice_date, nice_datetime, nice_time
+
+
+def test_nice_date():
+    assert nice_date('2026-11-03') == 'Nov 3, 2026'
+    assert nice_date(datetime(2026, 12, 12, 14, 5)) == 'Dec 12, 2026'
+    assert nice_date('Monday') == 'Monday'          # weekly schedules keep the day name
+    assert nice_date('', '-') == '-'
+
+
+def test_nice_time_is_12_hour():
+    assert nice_time('13:05') == '1:05 PM'
+    assert nice_time('00:30') == '12:30 AM'
+    assert nice_time('12:00:00') == '12:00 PM'
+    assert nice_time('08:00') == '8:00 AM'
+
+
+def test_nice_datetime():
+    assert nice_datetime(datetime(2026, 12, 12, 9, 7, 33)) == 'Dec 12, 2026 9:07 AM'
+    assert nice_datetime(datetime(2026, 12, 12, 21, 7, 33), seconds=True) == 'Dec 12, 2026 9:07:33 PM'
+    assert nice_datetime(None, 'Never') == 'Never'
+
+
+def test_schedule_summary_uses_readable_date_and_time():
+    from app.models import TTSAnnouncement
+    t = TTSAnnouncement(title='x', announcement_text='y', schedule_date='2026-11-03',
+                        schedule_time='13:30', repeat_type='Once',
+                        status=TTSAnnouncement.STATUS_SCHEDULED)
+    assert t.schedule_summary == 'Once on Nov 3, 2026 at 1:30 PM'
+    t.repeat_type = 'Daily'
+    assert t.schedule_summary == 'Daily at 1:30 PM'

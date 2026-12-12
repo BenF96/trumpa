@@ -1099,7 +1099,7 @@ async function loadLibraryRecordings() {
                         </div>
                     </td>
                     <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">${rec.duration}s</span></td>
-                    <td data-label="Recorded"><small class="text-secondary rec-date-text">${rec.recorded_at || 'Just now'}</small></td>
+                    <td data-label="Recorded"><small class="text-secondary rec-date-text">${rec.recorded_at_display || rec.recorded_at || 'Just now'}</small></td>
                     <td data-label="Notes"><small class="text-secondary rec-notes-text">${rec.notes || '-'}</small></td>
                     <td data-label="Play">
                         ${window.paMiniPlayerHtml(rec.filename, rec.duration)}

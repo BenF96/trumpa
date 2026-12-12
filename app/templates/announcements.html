@@ -69,7 +69,7 @@
                         <i class="far fa-clock me-1 text-muted"></i> {{ '%.1f'|format(ann.duration or 0) }}s
                     </td>
                     <td data-label="Created" class="text-nowrap">
-                        {{ ann.created_at.strftime('%b %d, %Y') }}
+                        {{ ann.created_at|nice_date }}
                     </td>
                     <td class="text-end text-nowrap">
                         <button class="btn btn-primary btn-sm me-1 btn-play-announcement" data-ann-id="{{ ann.id }}" data-ann-title="{{ ann.title }}" data-ann-file="{{ ann.audio_file }}" title="Play Announcement">

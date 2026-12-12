@@ -42,6 +42,10 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
     app.config['TEMPLATES_AUTO_RELOAD'] = True
     app.jinja_env.auto_reload = True
+    from app.dates import nice_date, nice_datetime, nice_time
+    app.jinja_env.filters['nice_time'] = nice_time
+    app.jinja_env.filters['nice_date'] = nice_date
+    app.jinja_env.filters['nice_datetime'] = nice_datetime
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
 
