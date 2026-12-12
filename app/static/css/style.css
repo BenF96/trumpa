@@ -1268,3 +1268,20 @@ button:active, .btn:active, .btn-player:active {
 }
 .brand-logo.brand-logo-img img { display: block; width: 100%; height: 100%; }
 .trumpa-mark { display: inline-block; flex-shrink: 0; }
+
+/* Voice Studio "Hardware Mic (RPi)" badge: translucent red pill, readable in light and dark themes */
+.studio-hw-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.4rem 0.9rem;
+    border-radius: 999px;
+    background: rgba(214, 28, 78, 0.12);
+    border: 1px solid rgba(214, 28, 78, 0.35);
+    color: var(--rpi-red);
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+[data-theme="dark"] .studio-hw-badge { color: #ff6b8e; }

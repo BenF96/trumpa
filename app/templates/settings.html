@@ -29,7 +29,7 @@
                     <select name="audio_input" class="form-select form-select-custom">
                         {% for dev in input_devices %}
                         <option value="{{ dev.id }}" {{ 'selected' if settings.audio_input == dev.id|string else '' }}>
-                            {% if dev.is_hdmi or 'hdmi' in dev.name|lower %}🖥️ [HDMI Audio] {% elif 'usb' in dev.name|lower %}🎙️ [USB Mic] {% elif 'soundcard' in dev.name|lower or 'card' in dev.name|lower or 'alsa' in dev.name|lower %}🎛️ [Soundcard] {% else %}🎤 {% endif %}{{ dev.name }}
+                            {% if dev.is_hdmi or 'hdmi' in dev.name|lower %}[HDMI Audio] {% elif 'usb' in dev.name|lower %}[USB Mic] {% elif 'soundcard' in dev.name|lower or 'card' in dev.name|lower or 'alsa' in dev.name|lower %}[Soundcard] {% else %}[Mic] {% endif %}{{ dev.name }}
                         </option>
                         {% endfor %}
                     </select>

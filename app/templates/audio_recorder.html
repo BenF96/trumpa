@@ -95,8 +95,8 @@
 
     <!-- Hardware Mic Indicator Badge -->
     <div class="d-flex align-items-center gap-2">
-        <span class="badge bg-danger bg-opacity-25 text-danger border border-danger border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
-            <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="14" height="14" class="trumpa-mark me-1" style="vertical-align: -2px;"> Hardware Mic (RPi)
+        <span class="studio-hw-badge">
+            <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="16" height="16" class="trumpa-mark"> Hardware Mic (RPi)
         </span>
     </div>
 </div>
@@ -115,11 +115,11 @@
                     </label>
                     <input type="hidden" id="csrf_token_val" value="{{ csrf_token() }}">
                     <select id="rec-device-select" class="form-select form-select-custom form-select-sm">
-                        <option value="auto" selected>🎙️ [Auto Smart Capture] Client &amp; Hardware Audio</option>
-                        <option value="browser">🌐 [Client Input] Active Device Audio Stream</option>
+                        <option value="auto" selected>[Auto Smart Capture] Client &amp; Hardware Audio</option>
+                        <option value="browser">[Client Input] Active Device Audio Stream</option>
                         {% for dev in devices %}
                         <option value="{{ dev.id }}">
-                            {% if dev.is_hdmi or 'hdmi' in dev.name|lower %}🖥️ [HDMI Audio] {% elif 'usb' in dev.name|lower %}🎙️ [USB Mic] {% elif 'soundcard' in dev.name|lower or 'card' in dev.name|lower or 'alsa' in dev.name|lower %}🎛️ [Soundcard] {% else %}🎤 {% endif %}{{ dev.name }}
+                            {% if dev.is_hdmi or 'hdmi' in dev.name|lower %}[HDMI Audio] {% elif 'usb' in dev.name|lower %}[USB Mic] {% elif 'soundcard' in dev.name|lower or 'card' in dev.name|lower or 'alsa' in dev.name|lower %}[Soundcard] {% else %}[Mic] {% endif %}{{ dev.name }}
                         </option>
                         {% endfor %}
                     </select>
