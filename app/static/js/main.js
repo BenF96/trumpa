@@ -284,3 +284,50 @@ document.addEventListener('DOMContentLoaded', function() {
 
     resetIdle();
 });
+
+// ---------------------------------------------------------------------------
+// One sound at a time in the browser: starting any preview player (or other
+// <audio>/<video>, including ones made with new Audio()) pauses the one that
+// was playing. Pressing a "play on the PA" button also pauses browser previews,
+// so they don't play over the PA speakers.
+// ---------------------------------------------------------------------------
+(function () {
+    let current = null;
+    function claim(media) {
+        if (current && current !== media && !current.paused) {
+            try { current.pause(); } catch (e) {}
+        }
+        current = media;
+    }
+    const nativePlay = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+        claim(this);
+        return nativePlay.apply(this, arguments);
+    };
+    // Native controls start playback without calling play(); catch the event too
+    document.addEventListener('play', function (e) {
+        if (!(e.target instanceof HTMLMediaElement)) return;
+        claim(e.target);
+        stopPaIfSameSpeaker();
+    }, true);
+
+    // On the device's own screen, browser sound comes out of the same speaker as
+    // the PA, so a preview started there stops the PA sound (newest sound wins).
+    function stopPaIfSameSpeaker() {
+        const h = location.hostname;
+        if (h !== '127.0.0.1' && h !== 'localhost' && h !== '::1' && h !== '[::1]') return;
+        fetch('/api/player/status').then(function (r) { return r.json(); }).then(function (st) {
+            if (st && (st.status === 'playing' || st.status === 'paused')) {
+                return fetch('/api/player/stop', { method: 'POST' });
+            }
+        }).catch(function () {});
+    }
+
+    document.addEventListener('click', function (e) {
+        if (e.target.closest('.btn-play-announcement, .btn-play-sequence, .btn-tts-play, #player-play-btn')) {
+            if (current && !current.paused) {
+                try { current.pause(); } catch (err) {}
+            }
+        }
+    }, true);
+})();

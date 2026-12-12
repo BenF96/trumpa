@@ -2,6 +2,7 @@ import os
 import time
 import threading
 import logging
+import signal
 import subprocess
 import platform
 import shutil
@@ -448,6 +449,30 @@ class AudioPlayerManager:
                     })
                 return success, msg
 
+    def _stop_cli_process(self):
+        """End the external player (paplay etc.) for good, even when it is paused.
+
+        A paused process is frozen with SIGSTOP and does not act on SIGTERM until
+        it is continued, so it is woken with SIGCONT after the terminate request.
+        """
+        proc = self.cli_process
+        self.cli_process = None
+        if proc is None or proc.poll() is not None:
+            return
+        try:
+            proc.terminate()
+            if hasattr(signal, 'SIGCONT'):
+                proc.send_signal(signal.SIGCONT)
+            proc.wait(timeout=1)
+        except subprocess.TimeoutExpired:
+            try:
+                proc.kill()
+                proc.wait(timeout=1)
+            except Exception:
+                pass
+        except Exception:
+            pass
+
     def _play_file_internal(self, file_path, title, announcement_id=None):
         if not os.path.exists(file_path):
             logger.error(f"Audio file not found: {file_path}")
@@ -460,12 +485,13 @@ class AudioPlayerManager:
         self.start_time = time.time()
         self.pause_offset = 0.0
 
-        if self.cli_process:
+        # Only one sound at a time: end whatever is playing (or paused) first
+        self._stop_cli_process()
+        if self.is_initialized and self.active_driver.startswith("Pygame") and pygame is not None:
             try:
-                self.cli_process.terminate()
+                pygame.mixer.music.stop()
             except Exception:
                 pass
-            self.cli_process = None
 
         # Check configured audio output preference & volume from Setting
         try:
@@ -619,12 +645,7 @@ class AudioPlayerManager:
                 except Exception as e:
                     logger.error(f"Hardware stop error: {e}")
 
-            if self.cli_process:
-                try:
-                    self.cli_process.terminate()
-                except Exception:
-                    pass
-                self.cli_process = None
+            self._stop_cli_process()
 
             if platform.system() == "Windows":
                 try:
