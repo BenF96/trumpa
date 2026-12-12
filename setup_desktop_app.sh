@@ -12,7 +12,11 @@ USER_HOME=$(eval echo "~$USER")
 DESKTOP_DIR="$USER_HOME/Desktop"
 MENU_DIR="$USER_HOME/.local/share/applications"
 AUTOSTART_DIR="$USER_HOME/.config/autostart"
-ICON="$APP_DIR/app/static/img/trumpa-logo.png"
+# Installed as a named theme icon ("trumpa") rather than a file path: the
+# desktop caches icons by path, so a changed logo at the same path kept
+# showing the old picture.
+ICON="trumpa"
+ICON_DIR="$USER_HOME/.local/share/icons/hicolor"
 # Wayland app ID Chromium gives the window opened by launch_app.sh
 # (--app=http://127.0.0.1:5000, profile "Default"); the taskbar uses it to
 # find the window's icon.
@@ -29,6 +33,13 @@ if [ ! -f "$APP_DIR/launch_app.sh" ]; then
     exit 1
 fi
 chmod +x "$APP_DIR/launch_app.sh"
+
+mkdir -p "$ICON_DIR/512x512/apps"
+cp "$APP_DIR/app/static/img/trumpa-logo.png" "$ICON_DIR/512x512/apps/trumpa.png"
+if [ ! -f "$ICON_DIR/index.theme" ] && [ -f /usr/share/icons/hicolor/index.theme ]; then
+    cp /usr/share/icons/hicolor/index.theme "$ICON_DIR/"
+fi
+gtk-update-icon-cache -f -t "$ICON_DIR" >/dev/null 2>&1 || true
 
 # Desktop Entry Content
 DESKTOP_CONTENT="[Desktop Entry]
@@ -84,6 +95,9 @@ Terminal=false
 X-GNOME-Autostart-enabled=true"
 echo "$AUTOSTART_CONTENT" > "$AUTOSTART_DIR/trumpa-app.desktop"
 echo "[✔] Opens automatically at startup: $AUTOSTART_DIR/trumpa-app.desktop"
+
+# Make the desktop pick up the (possibly changed) icon now
+pcmanfm --reconfigure >/dev/null 2>&1 || true
 
 echo "=========================================================="
 echo "[✔] TRUMPA is now installed as an app on your Raspberry Pi!"
