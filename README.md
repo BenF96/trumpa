@@ -1,4 +1,4 @@
-# TRUMPA - Offline Public Announcement Management System (v1.35)
+# TRUMPA - Offline Public Announcement Management System (v1.36)
 
 Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHub commit ID of the running code), e.g. `1.34.ee44210`. `MAJOR.DEPLOYS` is set in `app/version.py`; the commit ID is read from git when the app starts and is shown in the sidebar, the dashboard's System Specs card and `/api/health`.
 
@@ -14,6 +14,7 @@ Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHu
    - System resource monitor (CPU, RAM, Disk Space via `psutil`) and live system specs (OS, kernel, CPU, memory).
    - Screen standby: after the idle time set in **Settings → Session Timeout** (default 5 minutes) the screen powers off; a tap turns it back on without signing out.
    - Remote access: **Settings → Open TRUMPA on a PC or Phone** shows the device's current address (e.g. `http://10.195.68.185:5000`) with a QR code to scan from a phone on the same network. The QR code is generated offline by the bundled [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) library (MIT, `app/static/vendor/qrcode-generator`).
+   - Phone/PC microphone: TRUMPA also listens on **https://<device-ip>:5443** (self-signed certificate made on the device, stored in `database/tls/`; set `HTTPS_PORT=0` to turn it off). Browsers only allow the microphone on https pages, so open this address (the Settings QR code does) to record with a phone's or PC's own microphone in Voice Studio. Phones warn once about the certificate: Advanced, then Proceed.
    - "Keep me signed in on this device" keeps the login across app restarts until **Sign Out**.
 
 2. **Announcement Management**

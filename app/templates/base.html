@@ -10,7 +10,7 @@
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <!-- Offline Embedded FontAwesome & Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}?v=2.0.1">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.5">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.6">
     <!-- FontAwesome 6.4.0 Free, bundled locally (works with no internet) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}?v=6.4.0">
     {% block extra_css %}{% endblock %}
@@ -273,7 +273,8 @@
 
 <!-- Scripts -->
 <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}?v=1.0.5"></script>
-<script>window.TRUMPA_SESSION_TIMEOUT_MINUTES = {{ session_timeout_minutes|default(0)|int }};</script>
+<script>window.TRUMPA_SESSION_TIMEOUT_MINUTES = {{ session_timeout_minutes|default(0)|int }};
+window.TRUMPA_HTTPS_PORT = {{ trumpa_https_port|default(none)|tojson }};</script>
 <script src="{{ url_for('static', filename='js/main.js') }}?v=1.1.0"></script>
 <script src="{{ url_for('static', filename='js/player.js') }}?v=1.0.6"></script>
 {% block extra_js %}{% endblock %}

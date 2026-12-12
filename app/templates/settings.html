@@ -18,17 +18,39 @@
             </p>
             {% if access_urls %}
                 {% for a in access_urls %}
+                {% set qr_url = a.https_url or a.url %}
                 <div class="access-url-row">
-                    <div class="access-qr" data-qr-url="{{ a.url }}" role="img" aria-label="QR code for {{ a.url }}"></div>
+                    <div class="access-qr" data-qr-url="{{ qr_url }}" role="img" aria-label="QR code for {{ qr_url }}"></div>
                     <div class="access-url-info">
                         <span class="badge-status badge-success access-url-iface">{{ a.interface }}</span>
-                        <code class="access-url" id="access-url-{{ loop.index }}">{{ a.url }}</code>
-                        <button type="button" class="btn btn-outline-info btn-sm access-url-copy" onclick="copyAccessUrl('access-url-{{ loop.index }}', this)">
-                            <i class="fas fa-copy me-1"></i> Copy
-                        </button>
+                        {% if a.https_url %}
+                        <div class="access-url-label"><i class="fas fa-microphone me-1"></i> Phone or PC, with its microphone</div>
+                        <div class="access-url-line">
+                            <code class="access-url" id="access-https-{{ loop.index }}">{{ a.https_url }}</code>
+                            <button type="button" class="btn btn-outline-info btn-sm access-url-copy" onclick="copyAccessUrl('access-https-{{ loop.index }}', this)">
+                                <i class="fas fa-copy me-1"></i> Copy
+                            </button>
+                        </div>
+                        <div class="access-url-label"><i class="fas fa-desktop me-1"></i> Without microphone (no security warning)</div>
+                        {% endif %}
+                        <div class="access-url-line">
+                            <code class="access-url" id="access-url-{{ loop.index }}">{{ a.url }}</code>
+                            <button type="button" class="btn btn-outline-info btn-sm access-url-copy" onclick="copyAccessUrl('access-url-{{ loop.index }}', this)">
+                                <i class="fas fa-copy me-1"></i> Copy
+                            </button>
+                        </div>
                     </div>
                 </div>
                 {% endfor %}
+                {% if access_urls[0].https_url %}
+                <p class="text-secondary small mt-3 mb-0">
+                    <i class="fas fa-shield-halved me-1 text-info"></i>
+                    The QR code opens the <strong>https</strong> address, so the phone's microphone works in Voice Studio.
+                    The first time, the phone warns that the connection is not private, because this offline device makes
+                    its own certificate. Tap <strong>Advanced</strong>, then <strong>Proceed</strong> (Safari: <strong>Show
+                    Details</strong>, then <strong>visit this website</strong>). Each phone asks only once.
+                </p>
+                {% endif %}
                 <p class="text-muted small mt-3 mb-0">
                     Sign in with your TRUMPA username and password. The address can change if the device reconnects to a
                     different network or hotspot; this card always shows the current address and QR code.

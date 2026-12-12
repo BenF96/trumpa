@@ -34,6 +34,13 @@ if __name__ == '__main__':
 
     logging.info(f"Starting TRUMPA Offline PA Management Server on http://{host}:{port}")
 
+    # HTTPS listener so phones and PCs can use their own microphone (browsers
+    # only allow the microphone on https pages). HTTPS_PORT=0 turns it off.
+    from app.https_server import start_https_server, https_port_from_env
+    https_port = https_port_from_env()
+    if start_https_server(app, host=host, port=https_port):
+        app.config['HTTPS_PORT'] = https_port
+
     try:
         from waitress import serve
         serve(app, host=host, port=port, threads=6)

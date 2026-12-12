@@ -44,7 +44,45 @@ const recNotesInput = document.getElementById('rec-notes-input');
 const saveAlertContainer = document.getElementById('save-alert-container');
 
 // Init
+// ---------------- Phone / PC microphone over https ----------------
+// Browsers only allow the microphone on secure pages (https, or localhost on
+// the device itself). Opened over plain http from a phone, the browser mic is
+// blocked and "Auto" falls back to the device's own microphone.
+function secureMicUrl() {
+    const port = window.TRUMPA_HTTPS_PORT;
+    if (window.isSecureContext || !port) return null;
+    return `https://${location.hostname}:${port}${location.pathname}`;
+}
+
+function browserMicBlockedReason() {
+    if (window.isSecureContext) return null;
+    const url = secureMicUrl();
+    return url
+        ? `This page was opened over http, where browsers block the microphone. Open ${url} to record with this device's microphone.`
+        : 'Browsers only allow the microphone on https pages, and secure access is not available on this TRUMPA device.';
+}
+
+function showSecureMicNotice() {
+    if (window.isSecureContext) return;
+    const box = document.getElementById('hw-device-box');
+    if (!box || document.getElementById('secure-mic-notice')) return;
+    const url = secureMicUrl();
+    const div = document.createElement('div');
+    div.id = 'secure-mic-notice';
+    div.className = 'col-12';
+    div.innerHTML = url
+        ? `<div class="secure-mic-notice"><i class="fas fa-microphone-slash me-2"></i>
+             <span>This phone's or PC's microphone is blocked on this http address, so recordings use the
+             TRUMPA device's microphone. To record with this device's microphone, open the secure address.</span>
+             <a class="btn btn-primary btn-sm" href="${url}"><i class="fas fa-lock me-1"></i> Use this device's microphone</a></div>`
+        : `<div class="secure-mic-notice"><i class="fas fa-microphone-slash me-2"></i>
+             <span>This phone's or PC's microphone is blocked on this http address, so recordings use the TRUMPA
+             device's microphone.</span></div>`;
+    box.parentNode.insertBefore(div, box);
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    showSecureMicNotice();
     initVisualizerCanvas();
     initEventListeners();
     startVisualizerLoop();
@@ -435,7 +473,7 @@ async function startRecording() {
     if (!browserMicActive && (devId === 'browser' || hwStartError)) {
         stopWebAudioStream();
         const reason = devId === 'browser'
-            ? 'Browser microphone unavailable (permission denied or no microphone found).'
+            ? (browserMicBlockedReason() || 'Browser microphone unavailable (permission denied or no microphone found).')
             : hwStartError;
         if (recSubStatus) recSubStatus.innerText = 'Recording not started: ' + reason;
         alert('Recording not started.\n\n' + reason);
@@ -453,8 +491,9 @@ async function startRecording() {
 
     if (recSubStatus) {
         recSubStatus.innerText = browserMicActive ?
-            'Recording live from client microphone...' :
-            'Recording live from hardware input...';
+            "Recording live from this phone's / PC's microphone..." :
+            (window.isSecureContext ? 'Recording live from hardware input...'
+                                    : "Recording from the TRUMPA device's microphone (this phone's microphone needs the secure https address)...");
     }
 }
 

@@ -104,7 +104,7 @@ def index():
         output_devices=output_devices,
         chime_options=chime_options,
         session_timeout_choices=[(m, session_timeout.describe(m)) for m in session_timeout.TIMEOUT_CHOICES],
-        access_urls=get_access_urls(_server_port()),
+        access_urls=get_access_urls(_server_port(), current_app.config.get('HTTPS_PORT')),
     )
 
 

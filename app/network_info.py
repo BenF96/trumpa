@@ -22,8 +22,9 @@ def _interface_label(name):
     return name
 
 
-def get_access_urls(port):
-    """[{'interface': 'Wi-Fi', 'ip': '10.195.68.185', 'url': 'http://10.195.68.185:5000'}, ...]"""
+def get_access_urls(port, https_port=None):
+    """[{'interface': 'Wi-Fi', 'ip': '10.195.68.185', 'url': 'http://10.195.68.185:5000',
+         'https_url': 'https://10.195.68.185:5443' or None}, ...]"""
     found = []
     try:
         addrs = psutil.net_if_addrs()
@@ -45,6 +46,7 @@ def get_access_urls(port):
                 'interface': _interface_label(name),
                 'ip': ip,
                 'url': f'http://{ip}:{port}',
+                'https_url': f'https://{ip}:{https_port}' if https_port else None,
             })
     # Wired first, then Wi-Fi, then anything else
     order = {'Ethernet': 0, 'Wi-Fi': 1}

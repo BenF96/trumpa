@@ -91,7 +91,8 @@ def create_app(config_class=Config):
 
     @app.context_processor
     def inject_version():
-        return {'trumpa_version': __version__}
+        # HTTPS_PORT is set by run.py only when the HTTPS listener really started
+        return {'trumpa_version': __version__, 'trumpa_https_port': app.config.get('HTTPS_PORT')}
 
     # Register Blueprints
     from app.routes.auth import auth_bp
