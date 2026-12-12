@@ -239,24 +239,22 @@
             <h6 class="m-0 font-weight-bold mb-3">
                 <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="16" height="16" class="trumpa-mark me-2" style="vertical-align: -2px;"> System Specs
             </h6>
-            <div class="rpi-neofetch-box">
+            <div class="trumpa-neofetch-box">
                 <div class="d-flex gap-3 align-items-center">
-                    <div class="rpi-neofetch-logo text-danger">
-   ____
+                    <pre class="trumpa-neofetch-logo text-danger m-0" aria-hidden="true">   ____
   /  _ \
   | (_) |
   \____/
-  (____)
-                    </div>
+  (____)</pre>
                     <div>
-                        <div><span class="rpi-tag">trumpa@pa-system</span></div>
+                        <div><span class="trumpa-tag">trumpa@pa-system</span></div>
                         <div class="text-muted">------------------</div>
-                        <div><span class="rpi-tag">OS:</span> {{ system_info.os }}</div>
-                        <div><span class="rpi-tag">Kernel:</span> {{ system_info.kernel }}</div>
-                        <div><span class="rpi-tag">CPU:</span> {{ system_info.cpu }}</div>
-                        <div><span class="rpi-tag">Memory:</span> {{ system_info.memory }}</div>
-                        <div><span class="rpi-tag">Uptime:</span> <span id="system-uptime-tag">{{ uptime }}</span></div>
-                        <div><span class="rpi-tag">PA System:</span> TRUMPA v{{ trumpa_version }}</div>
+                        <div><span class="trumpa-tag">OS:</span> {{ system_info.os }}</div>
+                        <div><span class="trumpa-tag">Kernel:</span> {{ system_info.kernel }}</div>
+                        <div><span class="trumpa-tag">CPU:</span> {{ system_info.cpu }}</div>
+                        <div><span class="trumpa-tag">Memory:</span> {{ system_info.memory }}</div>
+                        <div><span class="trumpa-tag">Uptime:</span> <span id="system-uptime-tag">{{ uptime }}</span></div>
+                        <div><span class="trumpa-tag">PA System:</span> TRUMPA v{{ trumpa_version }}</div>
                     </div>
                 </div>
             </div>

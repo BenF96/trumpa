@@ -11,11 +11,11 @@
     --arch-cyan-dark: #a80024;
     --arch-cyan-glow: rgba(214, 28, 78, 0.35);
     
-    --rpi-red: #d61c4e;
-    --rpi-red-bright: #e30613;
-    --rpi-red-dark: #a80024;
-    --rpi-red-glow: rgba(214, 28, 78, 0.35);
-    --rpi-green: #8cc63f;
+    --trumpa-red: #d61c4e;
+    --trumpa-red-bright: #e30613;
+    --trumpa-red-dark: #a80024;
+    --trumpa-red-glow: rgba(214, 28, 78, 0.35);
+    --trumpa-green: #8cc63f;
     
     --bg-main: #0c1014;
     --bg-secondary: #131920;
@@ -657,7 +657,7 @@ body {
     background-color: rgba(214, 28, 78, 0.15) !important;
     color: var(--arch-cyan-bright) !important;
 }
-[data-theme="light"] .rpi-neofetch-box, [data-theme="light"] .arch-neofetch-box {
+[data-theme="light"] .trumpa-neofetch-box, [data-theme="light"] .arch-neofetch-box {
     background-color: #f1f5f9 !important;
     box-shadow: inset 0 0 10px rgba(0,0,0,0.05);
 }
@@ -1265,7 +1265,7 @@ button:active, .btn:active, .btn-player:active {
     border: none;
     padding: 0;
     overflow: hidden;
-    box-shadow: 0 4px 14px var(--rpi-red-glow);
+    box-shadow: 0 4px 14px var(--trumpa-red-glow);
 }
 .brand-logo.brand-logo-img img { display: block; width: 100%; height: 100%; }
 .trumpa-mark { display: inline-block; flex-shrink: 0; }
@@ -1279,7 +1279,7 @@ button:active, .btn:active, .btn-player:active {
     border-radius: 999px;
     background: rgba(214, 28, 78, 0.12);
     border: 1px solid rgba(214, 28, 78, 0.35);
-    color: var(--rpi-red);
+    color: var(--trumpa-red);
     font-size: 0.8rem;
     font-weight: 600;
     line-height: 1.2;
@@ -1635,3 +1635,51 @@ h6 { font-size: 0.98rem; font-weight: 700; line-height: 1.35; }
 .btn-outline-secondary.active { background: rgba(214, 28, 78, 0.15); border-color: var(--accent-blue); color: var(--text-primary); }
 /* TTS row actions wrap as whole groups */
 .table-custom td.text-end .btn-group { flex-wrap: wrap; justify-content: flex-end; }
+
+/* Dashboard grid follows the space it really has (full sidebar on the 1024px
+   screen leaves ~700px), not the screen width */
+.bento-grid { container-type: inline-size; container-name: bento; }
+@container bento (max-width: 1000px) {
+    .bento-hero, .bento-lg, .bento-md, .bento-md-alt, .bento-sm, .bento-sm-alt { grid-column: span 12; grid-row: span 2; }
+}
+@container bento (max-width: 860px) {
+    .bento-stat { grid-column: span 6; }
+}
+@container bento (max-width: 420px) {
+    .bento-stat { grid-column: span 12; }
+}
+
+/* Stat tiles: label/number and icon never overlap */
+.card-metric { gap: 0.75rem; }
+.card-metric > div:first-child { min-width: 0; }
+.card-metric .metric-label { overflow-wrap: anywhere; }
+.metric-icon { flex: 0 0 auto; }
+
+/* Dashboard > System Specs (neofetch-style box) */
+.trumpa-neofetch-box {
+    background: #080b0e;
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-x: auto;
+    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.5);
+}
+.trumpa-neofetch-logo {
+    flex: 0 0 auto;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    white-space: pre;
+    line-height: 1.15;
+}
+.trumpa-tag { color: var(--accent-blue); font-weight: 700; }
+@media (max-width: 575.98px) { .trumpa-neofetch-logo { display: none; } }
+
+/* Text links inside cards use the theme colour */
+.card-custom a:not(.btn):not(.dropdown-item):not(.nav-link) { color: var(--accent-blue); text-decoration: none; font-weight: 600; }
+.card-custom a:not(.btn):not(.dropdown-item):not(.nav-link):hover { text-decoration: underline; }
+
+/* Light theme: grey badges readable */
+[data-theme="light"] .badge.bg-secondary { background: #e2e8f0 !important; color: #334155 !important; }
