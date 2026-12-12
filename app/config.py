@@ -1,5 +1,6 @@
 import os
 import secrets
+from datetime import timedelta
 
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 
@@ -78,5 +79,13 @@ class Config:
     SESSION_PROTECTION = 'strong'
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
+
+    # "Keep me signed in on this device" (ticked by default on the login page):
+    # the sign-in survives closing the app for a year, until the user signs out.
+    # (Do not enable REMEMBER_COOKIE_REFRESH_EACH_REQUEST: Flask-Login would then
+    # keep users signed in even when they untick the box.)
+    REMEMBER_COOKIE_DURATION = timedelta(days=365)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = 'Lax'
     WTF_CSRF_TIME_LIMIT = None  # tokens last as long as the login session
 

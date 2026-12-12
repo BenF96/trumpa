@@ -45,3 +45,33 @@ def test_login_page_has_plain_hints_and_show_password(client):
     assert b'autocomplete="new-password"' in html
     assert b'autocomplete="current-password"' not in html
     assert b'autocomplete="username"' not in html
+
+
+def _reopen_app(app, old_client):
+    """Simulates closing and reopening the app: browser-session cookies are dropped."""
+    fresh = app.test_client()
+    for ck in old_client._cookies.values():
+        if ck.expires:
+            fresh.set_cookie(ck.key, ck.value)
+    return fresh
+
+
+def test_keep_signed_in_is_ticked_by_default(client):
+    page = client.get('/login')
+    assert b'id="remember" name="remember" checked' in page.data
+
+
+def test_keep_signed_in_survives_closing_the_app(client, app):
+    client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
+    assert _reopen_app(app, client).get('/announcements').status_code == 200
+
+
+def test_without_keep_signed_in_closing_the_app_signs_out(client, app):
+    client.post('/login', data={'username': 'admin', 'password': 'admin123'})
+    assert _reopen_app(app, client).get('/announcements').status_code == 302
+
+
+def test_sign_out_ends_kept_sign_in(client, app):
+    client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
+    client.get('/logout')
+    assert _reopen_app(app, client).get('/announcements').status_code == 302
