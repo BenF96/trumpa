@@ -6,6 +6,8 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{% block title %}TRUMPA{% endblock %} | RPi 5 PA System</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/trumpa-logo.svg') }}">
+    <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <!-- Offline Embedded FontAwesome & Styles -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}?v=2.0.0">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.1">
