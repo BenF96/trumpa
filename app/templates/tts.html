@@ -174,7 +174,7 @@
                                     {%- else %} badge-stopped{% endif %}" data-status-badge>{{ ann.status|upper }}</span>
                             </td>
                             <td data-label="Voice">
-                                <div class="small">{{ ann.voice_model or 'Automatic' }}</div>
+                                <div class="small fw-semibold">{{ voice_names.get(ann.voice_model, ann.voice_model) if ann.voice_model else 'Automatic' }}</div>
                                 <div class="small text-secondary">
                                     {{ ann.gender }} &middot; {{ '%.2f'|format(ann.speech_rate or 1.0) }}&times; &middot; {{ ann.volume }}%
                                 </div>

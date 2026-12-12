@@ -291,6 +291,7 @@ def index():
         'tts.html',
         announcements=announcements,
         voices=voices,
+        voice_names={v['id']: v['display_name'] for v in voices},
         engines=engines,
         engine_ready=any(e['available'] for e in engines),
         voices_dir=voices_dir,

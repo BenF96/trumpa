@@ -203,6 +203,7 @@ def index():
         'sequences.html',
         sequences=sequences,
         voices=voices,
+        voice_names={v['id']: v['display_name'] for v in voices},
         audio_files=audio_files,
         weekdays=WEEKDAYS,
         statuses=('All', 'Draft', 'Scheduled', 'Archived'),

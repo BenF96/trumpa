@@ -462,6 +462,7 @@
 
 {% block extra_js %}
 <script>
+    const VOICE_NAMES = {{ voice_names|default({})|tojson }};
 let sequenceItems = [];
 
 function renderItemsList() {
@@ -902,7 +903,7 @@ function inspectSequenceFromBtn(btn) {
             seq.items.forEach((item, idx) => {
                 const isTts = (item.item_type === 'Text-to-Speech' || item.type === 'Text-to-Speech');
                 const title = isTts ? (item.tts_text || item.text) : (item.audio_file || item.file);
-                const voice = isTts ? (item.tts_voice_model || 'Default Voice') : 'Audio File';
+                const voice = isTts ? (item.tts_voice_model ? (VOICE_NAMES[item.tts_voice_model] || item.tts_voice_model) : 'Automatic') : 'Audio File';
                 const rate = isTts ? (item.tts_speech_rate || 1.0) : 1.0;
                 const vol = isTts ? (item.tts_volume || 100) : 100;
                 const delay = item.delay_after || 0;
