@@ -218,7 +218,7 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 
 // Standby mode (Settings > Session Timeout): after the idle time with no touch,
-// mouse or keyboard input, the page goes black and the Pi's screen is powered
+// mouse or keyboard input, the page goes black and the device's screen is powered
 // off. This is NOT a logout: a tap turns the screen back on where it left off.
 document.addEventListener('DOMContentLoaded', function() {
     const minutes = window.TRUMPA_SESSION_TIMEOUT_MINUTES || 0;
@@ -226,7 +226,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!standby) return;
 
     function setScreen(state) {
-        // The server ignores this unless the request comes from the Pi itself.
+        // The server ignores this unless the request comes from the device itself.
         return fetch('/api/display/' + state, { method: 'POST', cache: 'no-store' }).catch(function() {});
     }
 

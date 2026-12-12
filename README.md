@@ -1,15 +1,17 @@
 # TRUMPA - Offline Public Announcement Management System (v1.0.0)
 
-**TRUMPA** is a completely offline, autonomous Public Announcement Management System specifically engineered for the **Raspberry Pi 5** (Raspberry Pi OS Bookworm 64-bit).
+**TRUMPA** is a completely offline, autonomous Public Announcement Management System for a dedicated 64-bit ARM Linux device (Debian 13 "trixie", labwc desktop) with a touchscreen and speakers.
 
 ---
 
 ## 🌟 Key Features
 
 1. **100% Offline Web Dashboard**
-   - Zero internet connectivity required. All assets (Bootstrap 5, custom CSS, Chart.js, FontAwesome) are embedded locally.
+   - Zero internet connectivity required. All assets (Bootstrap 5, custom CSS, Chart.js, FontAwesome icons and fonts) are bundled locally.
    - Dynamic dark & light mode switcher.
-   - System resource monitor (CPU, RAM, Disk Space via `psutil`).
+   - System resource monitor (CPU, RAM, Disk Space via `psutil`) and live system specs (OS, kernel, CPU, memory).
+   - Screen standby: after the idle time set in **Settings → Session Timeout** (default 5 minutes) the screen powers off; a tap turns it back on without signing out.
+   - "Keep me signed in on this device" keeps the login across app restarts until **Sign Out**.
 
 2. **Announcement Management**
    - Categorized announcements (General, Emergency, Daily Routine, Event, Safety, Custom).
@@ -18,7 +20,7 @@
 3. **Hardware Microphone Recording**
    - Direct audio recording from USB microphones or external sound cards using `sounddevice` and `numpy`.
    - Real-time recording controls (Start, Pause, Resume, Stop) with soundwave animation.
-   - Clean 44.1kHz 16-bit PCM WAV export directly to local Pi storage (`/audio/recordings/`).
+   - Clean 44.1kHz 16-bit PCM WAV export directly to local device storage (`/audio/recordings/`).
 
 4. **Offline Text-to-Speech (TTS)**
    - Type an announcement and render it to a `.wav` entirely on-device — no internet, no cloud API.
@@ -29,7 +31,7 @@
    - Draft → Generated → Scheduled → Archived lifecycle, plus duplicate, search, filter, and WAV export.
 
 5. **Hardware Audio Playback Engine**
-   - Pygame Mixer integration for direct hardware audio output (3.5mm jack, HDMI, USB DAC).
+   - Direct hardware audio output through PipeWire / PulseAudio (3.5mm jack, HDMI, USB DAC, Bluetooth speakers).
    - Interactive player bar: Play, Pause, Resume, Stop, Seek slider, Volume control (0-100%), and Playback Queue.
 
 6. **Automated Scheduler Engine**
@@ -39,40 +41,45 @@
    - Background thread auto-executes announcements at precise scheduled times without user interaction.
    - Missed schedule auto-recovery and event logging into SQLite.
 
-7. **System Audit Logs & Backup/Restore**
+7. **System Audit Logs**
    - Categorized logs (Playback, Recording, TTS, Schedule, System, Error).
-   - Database snapshot backup (`.db` download) and single-click database restore.
 
 8. **Boot Automation**
-   - Includes `install.sh` and `trumpa.service` systemd unit file for auto-starting server and scheduler on Raspberry Pi boot.
+   - Includes `install.sh` and `trumpa.service` systemd unit file for auto-starting the server and scheduler when the device boots.
+   - `setup_desktop_app.sh` adds the TRUMPA desktop shortcut, menu entry, taskbar icon and opens the app at startup.
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Backend**: Python 3.12, Flask, Flask-SQLAlchemy, Flask-Login, Waitress WSGI
+- **Backend**: Python 3, Flask, Flask-SQLAlchemy, Flask-Login, Waitress WSGI
 - **Database**: SQLite3
 - **Scheduler**: APScheduler
-- **Audio Stack**: `sounddevice`, `scipy`, `numpy`, `pygame.mixer`, `mutagen`
-- **Frontend**: HTML5, Vanilla CSS3 (Custom Glassmorphic Design System), Bootstrap 5, Chart.js
+- **Audio Stack**: `sounddevice`, `scipy`, `numpy`, `pygame.mixer`, `mutagen`, PipeWire / PulseAudio
+- **Frontend**: HTML5, Vanilla CSS3 (Custom Glassmorphic Design System), Bootstrap 5, Chart.js, FontAwesome (bundled)
 
 ---
 
-## 🚀 Quick Setup Guide on Raspberry Pi 5
+## 🚀 Quick Setup Guide
 
-### 1. Transfer Code to Raspberry Pi
-Clone or copy the TRUMPA project files into `/home/pi/Trumpa`.
+### 1. Transfer Code to the Device
+Clone or copy the TRUMPA project files into `/home/trumpa/Trumpa`.
 
 ### 2. Run Automated Installer & Service Setup
 ```bash
-cd /home/pi/Trumpa
+cd /home/trumpa/Trumpa
 chmod +x install.sh
 sudo ./install.sh
 ```
 
-### 3. Setup or Remove Kiosk Mode (Fullscreen Dashboard on Boot)
+### 3. Desktop App, or Kiosk Mode
 
-**To enable fullscreen kiosk auto-start on boot:**
+**To add the TRUMPA desktop app (shortcut, menu entry, taskbar icon, opens at startup):**
+```bash
+./setup_desktop_app.sh
+```
+
+**To enable fullscreen kiosk auto-start on boot instead:**
 ```bash
 chmod +x setup_kiosk.sh
 ./setup_kiosk.sh
@@ -84,27 +91,27 @@ chmod +x remove_kiosk.sh
 ./remove_kiosk.sh
 ```
 
-### 4. Enable Desktop Auto-Login on Raspberry Pi 5
-1. Open Raspberry Pi Configuration tool:
+### 4. Enable Desktop Auto-Login
+1. Open the system configuration tool:
    ```bash
    sudo raspi-config
    ```
-2. Select **System Options** → **Boot / Auto Login** → **Desktop Autologin** (`B1` or `B4`).
-3. Select **Finish** and reboot your Pi:
+2. Select **System Options** → **Boot / Auto Login** → **Desktop Autologin**.
+3. Select **Finish** and reboot:
    ```bash
    sudo reboot
    ```
 
-Upon rebooting, the Raspberry Pi 5 will automatically start the background server service (and launch the TRUMPA Dashboard in fullscreen kiosk mode if kiosk mode is enabled).
+After rebooting, the device automatically starts the background server service and opens the TRUMPA app (or the fullscreen kiosk dashboard, if kiosk mode is enabled).
 
 ---
 
 ### 5. Access Dashboard Remotely
 Once installation completes, open any web browser on your local network:
 ```
-http://<raspberry-pi-ip>:5000
+http://<device-ip>:5000
 ```
-Default Credentials:
+Default Credentials (change the password on first sign-in under **Profile**):
 - **Username**: `admin`
 - **Password**: `admin123`
 
@@ -113,11 +120,13 @@ Default Credentials:
 ## 📁 Directory Architecture
 
 ```
-c:\Users\benf\Trumpa/
+Trumpa/
 ├── app/
 │   ├── __init__.py          # Flask app factory & DB seeder
 │   ├── config.py            # Directory & app configurations
 │   ├── models.py            # SQLAlchemy models (User, Announcement, Recording, Schedule, TTSAnnouncement, Log, Setting)
+│   ├── session_timeout.py   # Idle standby timeout setting
+│   ├── display_power.py     # Turns the device's screen off/on for standby
 │   ├── audio/
 │   │   ├── player.py        # Hardware Audio Player & Queue Manager
 │   │   ├── paths.py         # Resolves audio across uploads/recordings/generated
@@ -128,16 +137,18 @@ c:\Users\benf\Trumpa/
 │   ├── scheduler/
 │   │   └── engine.py        # APScheduler background runner
 │   ├── routes/              # Auth, Dashboard, Announcements, Audio, TTS, Schedules, Queue, Logs, Settings, API
-│   ├── static/              # CSS, JS, Fonts & Chart renderers (Offline)
+│   ├── static/              # CSS, JS, logo, bundled FontAwesome & Chart renderers (Offline)
 │   └── templates/           # Jinja2 HTML templates
+├── branding/                # TRUMPA icon and wordmark (dark / light)
 ├── database/                # SQLite database (trumpa.db)
 ├── audio/                   # Audio uploads, recordings & TTS-generated WAVs
 │   └── generated/           # Text-to-speech output (+ previews/)
 ├── voices/                  # Piper .onnx voice models + voices.json overrides
 ├── logs/                    # System logs
-├── backups/                 # Database backups
+├── backups/                 # Database backup folder
 ├── requirements.txt         # Dependencies
 ├── run.py                   # Production server entry point
-├── install.sh               # RPi 5 auto-installer
+├── install.sh               # Device auto-installer
+├── setup_desktop_app.sh     # Desktop shortcut, menu entry, taskbar icon & autostart
 └── trumpa.service           # Systemd boot service
 ```

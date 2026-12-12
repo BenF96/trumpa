@@ -9,7 +9,7 @@ Supported engines, in default preference order:
     sapi       - Windows SAPI via System.Speech (development hosts only)
 
 Every engine runs as a local process. No engine in this module contacts the
-network, so generation works on a fully air-gapped Raspberry Pi 5.
+network, so generation works on a fully air-gapped device.
 """
 
 import importlib.util
@@ -136,7 +136,7 @@ def _which(*names):
 
 def _detect_piper():
     # Check local project piper executable folder first.
-    # On Linux/Raspberry Pi, skip .exe candidates — they are Windows-only
+    # On Linux, skip .exe candidates — they are Windows-only
     # binaries that cannot be executed on ARM/Linux and will cause errors.
     project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
     is_windows = os.name == 'nt'

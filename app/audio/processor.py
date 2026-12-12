@@ -328,7 +328,7 @@ class AudioProcessor:
 
     # The measured noise on the USB mic is mains hum + rumble below ~300 Hz.
     RUMBLE_CUT_HZ = 90.0
-    MAX_ENHANCE_SECONDS = 600.0  # longer takes are stored as recorded (the Pi has 4 GB)
+    MAX_ENHANCE_SECONDS = 600.0  # longer takes are stored as recorded (the device has 4 GB)
 
     @classmethod
     def enhance_take(cls, file_path):

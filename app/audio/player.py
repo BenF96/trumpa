@@ -39,7 +39,7 @@ def _setup_linux_audio_env():
 class AudioPlayerManager:
     """
     Hardware Audio Player Engine for TRUMPA.
-    Directly interfaces with physical sound hardware on Raspberry Pi 5 & host OS via PipeWire, PulseAudio & ALSA.
+    Directly interfaces with physical sound hardware on the device & host OS via PipeWire, PulseAudio & ALSA.
     Supports dynamic audio output routing (Bluetooth, HDMI, USB DAC, 3.5mm jack).
     """
     _instance = None
@@ -172,7 +172,7 @@ class AudioPlayerManager:
         return sink_name
 
     # Ranking used when the output is left on "Default Output" (auto-select).
-    # HDMI deliberately ranks last: a Pi's HDMI sink counts as "connected" for any
+    # HDMI deliberately ranks last: the device's HDMI sink counts as "connected" for any
     # attached display or touchscreen, and those panels usually carry no speakers.
     # The system default lands there, paplay exits 0, and the announcement is simply
     # never heard - which is indistinguishable from a broken recording.
@@ -265,7 +265,7 @@ class AudioPlayerManager:
     def get_output_devices(self):
         """
         Discovers all physical and wireless hardware audio output sinks
-        (Bluetooth, HDMI, 3.5mm Analog, USB DACs) connected to the Raspberry Pi / OS.
+        (Bluetooth, HDMI, 3.5mm Analog, USB DACs) connected to the device / OS.
         """
         devices = [{
             'id': 'Default Output',

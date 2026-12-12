@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# TRUMPA - Kiosk Mode Auto-Launcher for Raspberry Pi 5
+# TRUMPA - Kiosk Mode Auto-Launcher
 # ==============================================================================
 
 # Disable screen blanking / power saving (X11 / Wayland compatibility)

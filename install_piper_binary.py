@@ -5,7 +5,7 @@ current platform into `<project_root>/piper/`.
 
 Supported platforms
 -------------------
-  - Linux  arm64 / aarch64  →  piper_linux_aarch64.tar.gz   (Raspberry Pi 5)
+  - Linux  arm64 / aarch64  →  piper_linux_aarch64.tar.gz   (64-bit ARM devices)
   - Linux  amd64 / x86_64   →  piper_linux_x86_64.tar.gz
   - Windows amd64            →  piper_windows_amd64.zip
 
@@ -47,7 +47,7 @@ def _resolve_platform():
 
     if system == "linux":
         if machine in ("aarch64", "arm64"):
-            # Raspberry Pi 5 and other 64-bit ARM boards
+            # 64-bit ARM boards
             return "piper_linux_aarch64.tar.gz", "piper", False
         if machine in ("x86_64", "amd64"):
             return "piper_linux_x86_64.tar.gz", "piper", False

@@ -26,8 +26,8 @@ def get_disk_usage():
 
 def get_system_info():
     """Real OS / kernel / CPU / memory details for the System Specs card.
-    The kernel build suffix (e.g. "+rpt-rpi-2712") is dropped, so no
-    hardware brand name is shown."""
+    The kernel build suffix (everything after "+" or "-") is dropped, so
+    no hardware brand name is shown."""
     info = {'os': 'Linux', 'kernel': 'N/A', 'cpu': 'N/A', 'memory': 'N/A'}
     try:
         try:

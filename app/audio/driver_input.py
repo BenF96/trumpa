@@ -33,7 +33,7 @@ class HardwareAudioInputDriver:
     """
     Dedicated Hardware Audio Input Driver for TRUMPA.
     Provides direct low-level hardware capture from USB Microphones,
-    Raspberry Pi hardware soundcards, I2S microphone HATs, ALSA capture interfaces,
+    hardware soundcards, I2S microphone HATs, ALSA capture interfaces,
     and HDMI Audio inputs.
     """
     def __init__(self):
@@ -76,7 +76,7 @@ class HardwareAudioInputDriver:
 
     def get_devices(self):
         """
-        Enumerates physical hardware input devices connected to Raspberry Pi 5 / Host OS,
+        Enumerates physical hardware input devices connected to the device / host OS,
         including USB microphones, hardware soundcards/HATs, and HDMI Audio inputs.
         """
         devices = []

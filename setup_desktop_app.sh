@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# TRUMPA - Desktop App & Application Menu Setup for Raspberry Pi
+# TRUMPA - Desktop App & Application Menu Setup
 # Creates clickable desktop shortcuts, application menu entries, and opens the
 # TRUMPA app window automatically when the desktop starts.
 # ==============================================================================
@@ -41,6 +41,23 @@ if [ ! -f "$ICON_DIR/index.theme" ] && [ -f /usr/share/icons/hicolor/index.theme
 fi
 gtk-update-icon-cache -f -t "$ICON_DIR" >/dev/null 2>&1 || true
 
+# Taskbar menu button: replace the desktop's "start-here" logo with the TRUMPA
+# icon through a per-user copy of the active icon theme (system files are not
+# touched; delete ~/.local/share/icons/<theme> to undo).
+THEME=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")
+if [ -n "$THEME" ] && [ -f "/usr/share/icons/$THEME/index.theme" ]; then
+    THEME_DIR="$USER_HOME/.local/share/icons/$THEME"
+    mkdir -p "$THEME_DIR"
+    cp "/usr/share/icons/$THEME/index.theme" "$THEME_DIR/index.theme"
+    cp -r "$APP_DIR/branding/menu-icon/." "$THEME_DIR/"
+    gtk-update-icon-cache -f -t "$THEME_DIR" >/dev/null 2>&1 || true
+    # Reload the taskbar only where lwrespawn restarts it automatically
+    if pgrep -f "lwrespawn .*wf-panel-pi" >/dev/null 2>&1; then
+        pkill -x wf-panel-pi >/dev/null 2>&1 || true
+    fi
+    echo "[✔] Taskbar menu button shows the TRUMPA icon"
+fi
+
 # Desktop Entry Content
 DESKTOP_CONTENT="[Desktop Entry]
 Version=1.0
@@ -67,7 +84,7 @@ fi
 mkdir -p "$MENU_DIR"
 echo "$DESKTOP_CONTENT" > "$MENU_DIR/Trumpa.desktop"
 chmod +x "$MENU_DIR/Trumpa.desktop"
-echo "[✔] Added to Raspberry Pi Application Menu (Sound & Video / Utilities)"
+echo "[✔] Added to the Application Menu (Sound & Video / Utilities)"
 
 # Taskbar icon: the panel looks up "<window app ID>.desktop" for an open
 # window's icon. Hidden from the menu so TRUMPA isn't listed twice.
@@ -100,9 +117,9 @@ echo "[✔] Opens automatically at startup: $AUTOSTART_DIR/trumpa-app.desktop"
 pcmanfm --reconfigure >/dev/null 2>&1 || true
 
 echo "=========================================================="
-echo "[✔] TRUMPA is now installed as an app on your Raspberry Pi!"
+echo "[✔] TRUMPA is now installed as an app on this device!"
 echo "    - You can launch it directly from your Desktop"
-echo "    - Or find it in the Raspberry Pi Application Menu"
+echo "    - Or find it in the Application Menu"
 echo "    - It opens by itself when the desktop starts"
 echo "      (to stop that: rm $AUTOSTART_DIR/trumpa-app.desktop)"
 echo "=========================================================="

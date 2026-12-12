@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# TRUMPA - Remove / Disable Kiosk Mode Script for Raspberry Pi 5
+# TRUMPA - Remove / Disable Kiosk Mode Script
 # ==============================================================================
 
 set -e

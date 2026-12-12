@@ -1,9 +1,9 @@
 """
-Physical screen power for the Pi's own display.
+Physical screen power for the device's own display.
 
 Used by the idle standby (Settings > Session Timeout): when the kiosk browser
-on the Pi goes idle, the screen is powered off; a tap powers it back on.
-Wayland (labwc, Raspberry Pi OS / Debian trixie) uses wlopm; X11 falls back to
+on the device goes idle, the screen is powered off; a tap powers it back on.
+Wayland (labwc on Debian trixie) uses wlopm; X11 falls back to
 xset DPMS. On machines without either tool this does nothing.
 """
 import logging
@@ -17,7 +17,7 @@ LOCAL_ADDRESSES = ('127.0.0.1', '::1', '::ffff:127.0.0.1')
 
 
 def is_local_request(remote_addr):
-    """Only the browser running on the Pi itself may switch the Pi's screen."""
+    """Only the browser running on the device itself may switch its screen."""
     return remote_addr in LOCAL_ADDRESSES
 
 

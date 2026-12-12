@@ -2,7 +2,7 @@
 Idle standby timeout.
 
 After the number of minutes set on the Settings page (Session Timeout) with no
-touch, mouse or keyboard input, the page goes black and the Pi's screen is
+touch, mouse or keyboard input, the page goes black and the device's screen is
 powered off (app/display_power.py). A tap turns it back on. Standby does NOT
 sign the user out; the login stays valid until the user signs out. The idle
 timer runs in the browser (app/static/js/main.js).
@@ -40,7 +40,7 @@ def init_app(app):
     from app import display_power as screen
 
     def display_power(state):
-        # Only the kiosk browser on the Pi itself switches the Pi's screen;
+        # Only the kiosk browser on the device itself switches its screen;
         # an idle phone or laptop must not turn it off.
         if not screen.is_local_request(request.remote_addr):
             return jsonify({'success': True, 'applied': False})

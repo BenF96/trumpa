@@ -37,7 +37,7 @@ def normalize_mac(mac):
 
 class BluetoothManager:
     """
-    Hardware Bluetooth Manager for TRUMPA on Raspberry Pi 5 / Linux.
+    Hardware Bluetooth Manager for TRUMPA on Linux.
     Interfaces directly with BlueZ (bluetoothctl) and PipeWire/PulseAudio (pactl).
     Handles scanning, pairing, trust, connection, device status, and live audio sink routing.
     """

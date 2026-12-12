@@ -1,13 +1,13 @@
 #!/bin/bash
 # ==============================================================================
-# TRUMPA - Offline Public Announcement System Installer for Raspberry Pi 5
+# TRUMPA - Offline Public Announcement System Installer
 # ==============================================================================
 
 set -e
 
 echo "=========================================================="
 echo " TRUMPA - Offline Public Announcement Management System   "
-echo " Installation & Boot Automation Setup for Raspberry Pi 5 "
+echo " Installation & Boot Automation Setup                 "
 echo "=========================================================="
 
 # Check root/sudo
@@ -28,7 +28,7 @@ apt-get install -y python3 python3-pip python3-venv portaudio19-dev alsa-utils f
 echo "[+] Installing offline Text-to-Speech engines..."
 # eSpeak NG is the always-available offline fallback (tiny, no voice models needed).
 apt-get install -y espeak-ng
-# Pico TTS is optional and not packaged on every Raspberry Pi OS release.
+# Pico TTS is optional and not packaged on every Debian release.
 apt-get install -y libttspico-utils || echo "[i] Pico TTS unavailable in apt - skipping (optional)."
 
 echo "[+] Creating required storage directories..."
@@ -52,7 +52,7 @@ echo "[+] Installing Python dependencies..."
 sudo -u $REAL_USER "$APP_DIR/venv/bin/pip" install --upgrade pip
 sudo -u $REAL_USER "$APP_DIR/venv/bin/pip" install -r "$APP_DIR/requirements.txt"
 
-echo "[+] Installing Piper TTS standalone binary (Linux aarch64 / Raspberry Pi 5)..."
+echo "[+] Installing Piper TTS standalone binary (Linux aarch64)..."
 # Downloads the pre-compiled piper binary from GitHub releases (no pip package required).
 # TRUMPA falls back to eSpeak NG automatically if the download fails.
 if sudo -u $REAL_USER "$APP_DIR/venv/bin/python" "$APP_DIR/install_piper_binary.py"; then
@@ -104,7 +104,7 @@ fi
 
 echo "=========================================================="
 echo "[✔] Installation Complete!"
-echo "[✔] TRUMPA service is running & configured to auto-start on Raspberry Pi boot."
+echo "[✔] TRUMPA service is running & configured to auto-start when the device boots."
 echo "[✔] Desktop & App Menu icon created: Click 'TRUMPA PA System' to open."
 echo "[✔] Web Dashboard accessible at: http://$(hostname -I | awk '{print $1}'):5000"
 echo "=========================================================="

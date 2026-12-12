@@ -1,11 +1,11 @@
 /* ==========================================================================
-   TRUMPA - Raspberry Pi 5 PA System Design System
-   Offline Public Announcement Management System for Raspberry Pi 5
-   Color Scheme: Raspberry Red (#d61c4e), Leaf Green (#8cc63f), Deep Slate (#0c1014)
+   TRUMPA - Offline PA System Design System
+   Offline Public Announcement Management System
+   Color Scheme: TRUMPA Red (#d61c4e), Leaf Green (#8cc63f), Deep Slate (#0c1014)
    ========================================================================== */
 
 :root {
-    /* Raspberry Pi 5 Official Color Palette */
+    /* TRUMPA Color Palette */
     --arch-cyan: #d61c4e;
     --arch-cyan-bright: #e30613;
     --arch-cyan-dark: #a80024;
@@ -1269,7 +1269,7 @@ button:active, .btn:active, .btn-player:active {
 .brand-logo.brand-logo-img img { display: block; width: 100%; height: 100%; }
 .trumpa-mark { display: inline-block; flex-shrink: 0; }
 
-/* Voice Studio "Hardware Mic (RPi)" badge: translucent red pill, readable in light and dark themes */
+/* Voice Studio "Hardware Mic" badge: translucent red pill, readable in light and dark themes */
 .studio-hw-badge {
     display: inline-flex;
     align-items: center;

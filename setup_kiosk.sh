@@ -1,12 +1,12 @@
 #!/bin/bash
 # ==============================================================================
-# TRUMPA - Kiosk Setup Script for Raspberry Pi 5 (Raspberry Pi OS Bookworm)
+# TRUMPA - Kiosk Setup Script
 # ==============================================================================
 
 set -e
 
 echo "=========================================================="
-echo " TRUMPA - Auto-Start Kiosk Dashboard Setup for RPi 5    "
+echo " TRUMPA - Auto-Start Kiosk Dashboard Setup             "
 echo "=========================================================="
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -77,7 +77,7 @@ echo "=========================================================="
 echo "[✔] Kiosk configuration completed successfully!"
 echo "    - Auto-starts in Fullscreen Kiosk mode on boot"
 echo "    - Clickable 'TRUMPA Kiosk Dashboard' icon on Desktop"
-echo "    - Available in Raspberry Pi Application Menu"
+echo "    - Available in the Application Menu"
 echo "    - To disable/remove kiosk mode later, run: ./remove_kiosk.sh"
 echo "[i] Next step: Ensure Desktop Auto-Login is enabled in raspi-config:"
 echo "    sudo raspi-config -> System Options -> Boot / Auto Login -> Desktop Autologin"
