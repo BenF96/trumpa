@@ -50,7 +50,7 @@ def test_audio_player_play_with_chimes(app):
         assert len(queue) == 2
         assert queue[0]['file_path'] == dummy_wav
         assert queue[0]['title'] == 'Morning Bell'
-        assert queue[1]['title'] == '🔔 Chime - Morning Bell'
+        assert queue[1]['title'] == 'Chime - Morning Bell'
 
         # Stop player and verify queue cleared
         audio_player.stop()

@@ -270,7 +270,7 @@ class AudioPlayerManager:
         devices = [{
             'id': 'Default Output',
             'name': 'Default Output',
-            'display_name': '🌟 Default Output (System Auto-Select)',
+            'display_name': 'Default Output (System Auto-Select)',
             'type': 'default',
             'is_default': True
         }]
@@ -296,18 +296,18 @@ class AudioPlayerManager:
                             sink_id = current_sink.get('id', '')
                             if 'bluez' in sink_id or 'bluetooth' in desc.lower() or 'headset' in desc.lower():
                                 current_sink['type'] = 'bluetooth'
-                                current_sink['display_name'] = f"🎧 {desc} (Bluetooth)"
+                                current_sink['display_name'] = f"{desc} (Bluetooth)"
                             elif 'hdmi' in desc.lower() or 'hdmi' in sink_id:
                                 current_sink['type'] = 'hdmi'
-                                current_sink['display_name'] = f"📺 {desc} (HDMI Audio)"
+                                current_sink['display_name'] = f"{desc} (HDMI Audio)"
                             elif 'usb' in desc.lower() or 'usb' in sink_id:
                                 current_sink['type'] = 'usb'
-                                current_sink['display_name'] = f"🔌 {desc} (USB Sound Card)"
+                                current_sink['display_name'] = f"{desc} (USB Sound Card)"
                             elif 'analog' in desc.lower() or 'headphones' in desc.lower() or 'speaker' in desc.lower():
                                 current_sink['type'] = 'analog'
-                                current_sink['display_name'] = f"🔊 {desc} (3.5mm Analog Jack)"
+                                current_sink['display_name'] = f"{desc} (3.5mm Analog Jack)"
                             else:
-                                current_sink['display_name'] = f"🔊 {desc}"
+                                current_sink['display_name'] = f"{desc}"
 
                     if current_sink.get('id'):
                         devices.append(current_sink)
@@ -423,7 +423,7 @@ class AudioPlayerManager:
             self.queue.clear()
 
             if before and has_chime:
-                success, msg = self._play_file_internal(chime_path, f"🔔 Chime - {title}", announcement_id)
+                success, msg = self._play_file_internal(chime_path, f"Chime - {title}", announcement_id)
                 if not success:
                     return self._play_file_internal(file_path, title, announcement_id)
                 self.queue.append({
@@ -434,7 +434,7 @@ class AudioPlayerManager:
                 if after and has_chime:
                     self.queue.append({
                         'file_path': chime_path,
-                        'title': f"🔔 Chime - {title}",
+                        'title': f"Chime - {title}",
                         'announcement_id': announcement_id
                     })
                 return True, "Playback with notification chime started"
@@ -443,7 +443,7 @@ class AudioPlayerManager:
                 if success and after and has_chime:
                     self.queue.append({
                         'file_path': chime_path,
-                        'title': f"🔔 Chime - {title}",
+                        'title': f"Chime - {title}",
                         'announcement_id': announcement_id
                     })
                 return success, msg

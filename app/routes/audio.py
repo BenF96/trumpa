@@ -407,7 +407,7 @@ def studio_broadcast():
         return jsonify({'success': False, 'message': 'No audio file specified'}), 400
 
     file_path = resolve_audio_path(filename)
-    success, msg = audio_player.play(file_path, f"🎙️ {title}")
+    success, msg = audio_player.play(file_path, f"{title}")
     if success:
         log = Log(event_type='Playback', description=f"Live broadcast from Voice Studio: '{title}' ({filename}).")
         db.session.add(log)
@@ -427,7 +427,7 @@ def studio_queue():
         return jsonify({'success': False, 'message': 'No audio file specified'}), 400
 
     file_path = resolve_audio_path(filename)
-    success, msg = audio_player.enqueue(file_path, f"🎙️ {title}")
+    success, msg = audio_player.enqueue(file_path, f"{title}")
     return jsonify({'success': success, 'message': msg, 'status': audio_player.get_status()})
 
 @audio_bp.route('/audio/studio/promote', methods=['POST'])

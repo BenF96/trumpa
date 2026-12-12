@@ -437,7 +437,7 @@ async function startRecording() {
         const reason = devId === 'browser'
             ? 'Browser microphone unavailable (permission denied or no microphone found).'
             : hwStartError;
-        if (recSubStatus) recSubStatus.innerText = '⚠️ Recording not started: ' + reason;
+        if (recSubStatus) recSubStatus.innerText = 'Recording not started: ' + reason;
         alert('Recording not started.\n\n' + reason);
         studioState = 'idle';
         updateUIState();
@@ -453,8 +453,8 @@ async function startRecording() {
 
     if (recSubStatus) {
         recSubStatus.innerText = browserMicActive ?
-            '🎙️ Recording live from client microphone...' :
-            '🎙️ Recording live from hardware input...';
+            'Recording live from client microphone...' :
+            'Recording live from hardware input...';
     }
 }
 
@@ -560,8 +560,8 @@ async function saveRecording() {
             if (timerDisplay) timerDisplay.innerText = '00:00.00';
             if (recSubStatus) {
                 recSubStatus.innerText = savedData.warning
-                    ? `⚠️ Saved ${savedData.filename} (${savedData.duration}s) - ${savedData.warning}`
-                    : `✅ Saved to Library: ${savedData.filename} (${savedData.duration}s)`;
+                    ? `Saved ${savedData.filename} (${savedData.duration}s) - ${savedData.warning}`
+                    : `Saved to Library: ${savedData.filename} (${savedData.duration}s)`;
             }
 
             // Clear inputs for next take
@@ -790,7 +790,7 @@ async function broadcastRecording(filename) {
             body: JSON.stringify({ filename: filename, title: filename })
         });
         const data = await res.json();
-        alert(data.success ? `⚡ Broadcast started for '${filename}'!` : 'Broadcast Error: ' + data.message);
+        alert(data.success ? `Broadcast started for '${filename}'!` : 'Broadcast Error: ' + data.message);
     } catch (e) {
         alert('Broadcast failed: ' + e.message);
     }
@@ -805,7 +805,7 @@ async function queueRecording(filename) {
             body: JSON.stringify({ filename: filename, title: filename })
         });
         const data = await res.json();
-        alert(data.success ? `📋 '${filename}' added to Playback Queue.` : 'Queue Error: ' + data.message);
+        alert(data.success ? `'${filename}' added to Playback Queue.` : 'Queue Error: ' + data.message);
     } catch (e) {
         alert('Queue failed: ' + e.message);
     }
@@ -900,7 +900,7 @@ async function submitSaveRecording() {
             // Reload library table from server
             await loadLibraryRecordings();
 
-            alert(`✅ ${data.message}`);
+            alert(`${data.message}`);
         } else {
             alert('Save error: ' + data.message);
         }
@@ -973,7 +973,7 @@ async function submitPromoteAnnouncement() {
                 const modal = bootstrap.Modal.getInstance(modalEl);
                 if (modal) modal.hide();
             }
-            alert(`📢 ${data.message}`);
+            alert(`${data.message}`);
         } else {
             alert('Error: ' + data.message);
         }

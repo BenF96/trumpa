@@ -85,7 +85,7 @@ def player_test_output():
         audio_player.set_output_device(device_id)
 
     file_path = resolve_audio_path(chime_file)
-    success, msg = audio_player.play(file_path, f"🔔 Output Test ({device_id or 'Default'})")
+    success, msg = audio_player.play(file_path, f"Output Test ({device_id or 'Default'})")
     return jsonify({'success': success, 'message': msg, 'status': audio_player.get_status()})
 
 # Queue Management API Endpoints

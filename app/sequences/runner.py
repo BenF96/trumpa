@@ -175,10 +175,10 @@ class SequenceRunnerManager:
             if chime_enabled and chime_before and has_chime and not self.stop_requested.is_set():
                 with self.lock:
                     self.current_item_type = 'Chime'
-                    self.current_item_label = '🔔 Notification Chime (Intro)'
+                    self.current_item_label = 'Notification Chime (Intro)'
 
                 logger.info(f"Playing sequence intro chime: {chime_path}")
-                audio_player.play(chime_path, title=f"🔔 Chime - {seq_name}", announcement_id=sequence_id)
+                audio_player.play(chime_path, title=f"Chime - {seq_name}", announcement_id=sequence_id)
 
                 while not self.stop_requested.is_set() and not self.skip_requested.is_set():
                     st = audio_player.get_status()
@@ -322,10 +322,10 @@ class SequenceRunnerManager:
             if chime_enabled and chime_after and has_chime and not self.stop_requested.is_set():
                 with self.lock:
                     self.current_item_type = 'Chime'
-                    self.current_item_label = '🔔 Notification Chime (Outro)'
+                    self.current_item_label = 'Notification Chime (Outro)'
 
                 logger.info(f"Playing sequence outro chime: {chime_path}")
-                audio_player.play(chime_path, title=f"🔔 Chime - {seq_name}", announcement_id=sequence_id)
+                audio_player.play(chime_path, title=f"Chime - {seq_name}", announcement_id=sequence_id)
 
                 while not self.stop_requested.is_set() and not self.skip_requested.is_set():
                     st = audio_player.get_status()
