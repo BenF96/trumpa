@@ -62,7 +62,7 @@ def test_studio_index_view(auth_client):
     res = auth_client.get('/audio/studio')
     assert res.status_code == 200
     assert b'Microphone Voice Studio' in res.data
-    assert b'Hardware Mic (RPi)' in res.data
+    assert b'Hardware Mic' in res.data
     assert b'Web Browser Mic' not in res.data
 
 def test_studio_recorder_alias_view(auth_client):

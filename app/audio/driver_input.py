@@ -191,7 +191,7 @@ class HardwareAudioInputDriver:
         if len(devices) == 0:
             devices.append({
                 'id': 0,
-                'name': 'Default Hardware Microphone (Raspberry Pi USB / Soundcard / HDMI)',
+                'name': 'Default Hardware Microphone (USB / Soundcard / HDMI)',
                 'channels': 1,
                 'samplerate': 44100,
                 'driver': self.active_driver_name,

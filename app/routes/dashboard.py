@@ -1,4 +1,5 @@
 import os
+import platform
 import shutil
 import time
 import psutil
@@ -22,6 +23,23 @@ def get_disk_usage():
         }
     except Exception:
         return {'total_gb': 0.0, 'used_gb': 0.0, 'free_gb': 0.0, 'percent': 0.0}
+
+def get_system_info():
+    """Real OS / kernel / CPU / memory details for the System Specs card.
+    The kernel build suffix (e.g. "+rpt-rpi-2712") is dropped, so no
+    hardware brand name is shown."""
+    info = {'os': 'Linux', 'kernel': 'N/A', 'cpu': 'N/A', 'memory': 'N/A'}
+    try:
+        try:
+            info['os'] = platform.freedesktop_os_release().get('PRETTY_NAME') or platform.system()
+        except (OSError, AttributeError):
+            info['os'] = f"{platform.system()} {platform.release()}".strip()
+        info['kernel'] = f"{platform.release().split('+')[0].split('-')[0]} ({platform.machine()})"
+        info['cpu'] = f"{psutil.cpu_count() or '?'}-core {platform.machine()}"
+        info['memory'] = f"{round(psutil.virtual_memory().total / (1024 ** 3), 1)} GB"
+    except Exception:
+        pass
+    return info
 
 def get_system_uptime():
     try:
@@ -125,6 +143,7 @@ def index():
         recent_logs=recent_logs,
         player_status=player_status,
         uptime=uptime,
+        system_info=get_system_info(),
         category_labels=cat_labels,
         category_values=cat_values,
         now=datetime.now()

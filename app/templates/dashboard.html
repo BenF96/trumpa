@@ -162,7 +162,7 @@
     <div class="bento-lg">
         <div class="card-custom">
             <h6 class="m-0 font-weight-bold mb-3">
-                <i class="fas fa-microchip me-2 text-warning"></i> Raspberry Pi 5 Metrics
+                <i class="fas fa-microchip me-2 text-warning"></i> System Metrics
             </h6>
 
             <div class="mb-3">
@@ -237,7 +237,7 @@
     <div class="bento-sm bento-empty">
         <div class="card-custom">
             <h6 class="m-0 font-weight-bold mb-3">
-                <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="16" height="16" class="trumpa-mark me-2" style="vertical-align: -2px;"> Raspberry Pi 5 System Specs
+                <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="16" height="16" class="trumpa-mark me-2" style="vertical-align: -2px;"> System Specs
             </h6>
             <div class="rpi-neofetch-box">
                 <div class="d-flex gap-3 align-items-center">
@@ -249,11 +249,12 @@
   (____)
                     </div>
                     <div>
-                        <div><span class="rpi-tag">pi@raspberrypi5</span></div>
+                        <div><span class="rpi-tag">trumpa@pa-system</span></div>
                         <div class="text-muted">------------------</div>
-                        <div><span class="rpi-tag">OS:</span> Raspberry Pi OS Bookworm 64-bit</div>
-                        <div><span class="rpi-tag">Kernel:</span> 6.6.20-v8+ (aarch64)</div>
-                        <div><span class="rpi-tag">Hardware:</span> Broadcom BCM2712 Quad-core 2.4GHz</div>
+                        <div><span class="rpi-tag">OS:</span> {{ system_info.os }}</div>
+                        <div><span class="rpi-tag">Kernel:</span> {{ system_info.kernel }}</div>
+                        <div><span class="rpi-tag">CPU:</span> {{ system_info.cpu }}</div>
+                        <div><span class="rpi-tag">Memory:</span> {{ system_info.memory }}</div>
                         <div><span class="rpi-tag">Uptime:</span> <span id="system-uptime-tag">{{ uptime }}</span></div>
                         <div><span class="rpi-tag">PA System:</span> TRUMPA v1.0.0</div>
                     </div>

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{% block title %}TRUMPA{% endblock %} | RPi 5 PA System</title>
+    <title>{% block title %}TRUMPA{% endblock %} | PA System</title>
     <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/trumpa-logo.svg') }}">
     <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
@@ -28,7 +28,7 @@
             </div>
             <div class="brand-text">
                 <h4>TRUMPA</h4>
-                <span>Raspberry Pi 5 PA System v1.0</span>
+                <span>Offline PA System v1.0</span>
             </div>
         </div>
 
@@ -93,7 +93,7 @@
         <div class="sidebar-footer">
             <div class="d-flex align-items-center justify-content-between mb-2">
                 <div>
-                    <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="14" height="14" class="trumpa-mark me-1" style="vertical-align: -2px;"> Raspberry Pi 5
+                    <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="14" height="14" class="trumpa-mark me-1" style="vertical-align: -2px;"> TRUMPA Device
                 </div>
                 <div>
                     <span class="badge-status badge-success" style="font-size: 0.65rem;">OFFLINE</span>
