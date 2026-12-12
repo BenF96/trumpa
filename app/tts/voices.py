@@ -157,6 +157,7 @@ class VoiceRegistry:
         voices += self._discover_espeak(manifest)
         voices += self._discover_pico(manifest)
         voices += self._discover_sapi(manifest)
+        voices = self._disambiguate_names(voices)
 
         self._cache = voices
         self._cache_time = now
@@ -275,12 +276,25 @@ class VoiceRegistry:
     def _piper_display_name(stem):
         # Piper models are named like `en_US-amy-medium`.
         parts = stem.split('-')
+        # Shown as just the speaker's name, e.g. `en_US-ryan-high` -> "Ryan".
         if len(parts) >= 2:
-            name = parts[1].replace('_', ' ').title()
-            quality = parts[2] if len(parts) > 2 else ''
-            lang = language_label(parts[0])
-            return f'{name} ({lang}{", " + quality if quality else ""})'
+            return parts[1].replace('_', ' ').title()
         return stem.replace('_', ' ').title()
+
+    @staticmethod
+    def _disambiguate_names(voices):
+        """Two voices with the same name (e.g. Ryan US and Ryan GB) get the
+        region added so they can be told apart; unique names stay plain."""
+        counts = {}
+        for v in voices:
+            counts[v.get('display_name')] = counts.get(v.get('display_name'), 0) + 1
+        for v in voices:
+            if counts.get(v.get('display_name'), 0) > 1:
+                lang = (v.get('language') or '').replace('-', '_')
+                region = lang.split('_')[1].upper() if '_' in lang else lang.upper()
+                if region:
+                    v['display_name'] = f"{v['display_name']} ({region})"
+        return voices
 
     @staticmethod
     def _language_from_stem(stem):

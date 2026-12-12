@@ -56,7 +56,7 @@
                             <option value="">Automatic (best available)</option>
                             {% for voice in voices %}
                             <option value="{{ voice.id }}" data-gender="{{ voice.gender }}">
-                                {{ voice.display_name }} &mdash; {{ voice.language_label }} ({{ voice.gender }})
+                                {{ voice.display_name }}
                             </option>
                             {% endfor %}
                         </select>
@@ -290,7 +290,7 @@
                                 <option value="">Automatic (best available)</option>
                                 {% for voice in voices %}
                                 <option value="{{ voice.id }}" data-gender="{{ voice.gender }}" {{ 'selected' if ann.voice_model == voice.id else '' }}>
-                                    {{ voice.display_name }} &mdash; {{ voice.language_label }} ({{ voice.gender }})
+                                    {{ voice.display_name }}
                                 </option>
                                 {% endfor %}
                             </select>

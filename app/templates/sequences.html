@@ -283,7 +283,7 @@
                         <select id="modal-tts-voice" class="form-select form-select-custom" data-voice-select>
                             <option value="">Automatic (Best)</option>
                             {% for v in voices %}
-                            <option value="{{ v.id }}" data-gender="{{ v.gender }}">{{ v.display_name }} ({{ v.gender }})</option>
+                            <option value="{{ v.id }}" data-gender="{{ v.gender }}">{{ v.display_name }}</option>
                             {% endfor %}
                         </select>
                     </div>
