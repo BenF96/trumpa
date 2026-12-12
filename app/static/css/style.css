@@ -1512,3 +1512,7 @@ button:active, .btn:active, .btn-player:active {
 @media (max-width: 1199.98px) {
     .metric-val { font-size: 1.6rem; white-space: nowrap; }
 }
+
+/* Saved Sequences: cards keep their full height and the list scrolls
+   (flex items shrink by default, which cut every card off below its title) */
+.seq-library-list > *, .d-flex.flex-column.overflow-auto > * { flex-shrink: 0; }
