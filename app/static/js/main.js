@@ -331,3 +331,61 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }, true);
 })();
+
+// ---------------------------------------------------------------------------
+// Voice model <-> gender stay in step ([data-voice-pair] containing a
+// [data-voice-select] whose options carry data-gender, and a [data-gender-select]).
+// The engine swaps to a different voice when the two disagree, so they must match:
+//  - choosing a voice sets the gender to that voice's gender;
+//  - choosing Male/Female switches to the first voice of that gender
+//    (or Automatic if none is installed); "Any" keeps the chosen voice.
+// ---------------------------------------------------------------------------
+(function () {
+    function parts(el) {
+        const pair = el.closest('[data-voice-pair]');
+        if (!pair) return null;
+        const voice = pair.querySelector('[data-voice-select]');
+        const gender = pair.querySelector('[data-gender-select]');
+        return voice && gender ? { voice: voice, gender: gender } : null;
+    }
+    function voiceGender(voice) {
+        const opt = voice.options[voice.selectedIndex];
+        return opt ? (opt.dataset.gender || '') : '';
+    }
+    function fromVoice(p) {
+        const g = voiceGender(p.voice);
+        if (g && Array.prototype.some.call(p.gender.options, function (o) { return o.value === g; })) {
+            p.gender.value = g;
+        }
+    }
+    function fromGender(p) {
+        const wanted = p.gender.value;
+        if (!wanted || wanted === 'Neutral') return;          // "Any": keep the chosen voice
+        if (voiceGender(p.voice) === wanted) return;
+        const match = Array.prototype.find.call(p.voice.options, function (o) { return o.dataset.gender === wanted; });
+        p.voice.value = match ? match.value : '';
+    }
+
+    document.addEventListener('change', function (e) {
+        const p = parts(e.target);
+        if (!p) return;
+        if (e.target === p.voice) fromVoice(p);
+        else if (e.target === p.gender) fromGender(p);
+    });
+
+    // Saved items may disagree from before; show the gender of the voice that is selected
+    function syncAll() {
+        document.querySelectorAll('[data-voice-pair]').forEach(function (pair) {
+            const p = parts(pair.querySelector('[data-voice-select]') || pair);
+            if (p) fromVoice(p);
+        });
+    }
+    document.addEventListener('DOMContentLoaded', syncAll);
+    // Dialogs filled in by scripts (e.g. editing a sequence item) are synced when opened
+    document.addEventListener('shown.bs.modal', function (e) {
+        e.target.querySelectorAll('[data-voice-pair]').forEach(function (pair) {
+            const p = parts(pair.querySelector('[data-voice-select]'));
+            if (p) fromVoice(p);
+        });
+    });
+})();

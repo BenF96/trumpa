@@ -93,16 +93,9 @@ document.addEventListener('DOMContentLoaded', function () {
         bindSlider(input, input.closest('div').querySelector('.tts-volume-out'), volumeFormat);
     });
 
-    // Selecting a specific voice model implies its gender.
+    // Voice model and gender are kept in step by main.js ([data-voice-pair])
     const voiceSelect = document.getElementById('tts-voice');
     const genderSelect = document.getElementById('tts-gender');
-    if (voiceSelect && genderSelect) {
-        voiceSelect.addEventListener('change', function () {
-            const option = voiceSelect.options[voiceSelect.selectedIndex];
-            const gender = option ? option.dataset.gender : '';
-            if (gender) genderSelect.value = gender;
-        });
-    }
 
     // ------------------------------------------------------------- preview
     const previewBtn = document.getElementById('tts-preview-btn');

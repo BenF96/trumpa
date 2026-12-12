@@ -1413,3 +1413,102 @@ button:active, .btn:active, .btn-player:active {
     .pa-mini { height: 42px; }
     .pa-mini-btn { width: 36px; height: 36px; }
 }
+
+/* ==========================================================================
+   Bootstrap pieces missing from the bundled subset
+   ========================================================================== */
+
+/* Row gutters. The subset used `gap`, so two 50% columns plus the gap never
+   fit side by side and the second column always dropped below the first. */
+.row.g-2, .row.g-3, .row.g-4 {
+    gap: 0 !important;
+    margin-top: calc(-1 * var(--gutter-y));
+    margin-left: calc(-0.5 * var(--gutter-x));
+    margin-right: calc(-0.5 * var(--gutter-x));
+}
+.row.g-2 > *, .row.g-3 > *, .row.g-4 > * {
+    padding-left: calc(0.5 * var(--gutter-x));
+    padding-right: calc(0.5 * var(--gutter-x));
+    margin-top: var(--gutter-y);
+}
+.row.g-2 { --gutter-x: 0.5rem; --gutter-y: 0.5rem; }
+.row.g-3 { --gutter-x: 1rem;   --gutter-y: 1rem; }
+.row.g-4 { --gutter-x: 1.5rem; --gutter-y: 1.5rem; }
+
+/* Outline buttons */
+.btn-outline-info, .btn-outline-success, .btn-outline-warning, .btn-outline-primary {
+    background: transparent; border: 1px solid currentColor;
+}
+.btn-outline-info    { color: #38bdf8; }
+.btn-outline-success { color: var(--accent-success); }
+.btn-outline-warning { color: var(--accent-warning); }
+.btn-outline-primary { color: var(--accent-blue); }
+.btn-outline-info:hover    { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+.btn-outline-success:hover { background: rgba(16, 185, 129, 0.12); color: #34d399; }
+.btn-outline-warning:hover { background: rgba(245, 158, 11, 0.12); color: #fbbf24; }
+.btn-outline-primary:hover { background: rgba(214, 28, 78, 0.12); color: #f43f6e; }
+.btn-info { background: #0ea5e9; border: 1px solid #0ea5e9; color: #fff; }
+.btn-info:hover { background: #0284c7; color: #fff; }
+.btn-link { background: none; border: 0; color: var(--text-secondary); text-decoration: none; }
+.btn-link:hover { color: var(--text-primary); }
+
+/* Button groups */
+.btn-group { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; vertical-align: middle; }
+.btn-group-sm > .btn { padding: 0.25rem 0.55rem; font-size: 0.8rem; border-radius: 6px; }
+
+/* Small form controls and input groups */
+.form-control-sm, .form-select-sm { padding: 0.3rem 0.6rem; font-size: 0.85rem; min-height: 0; }
+.input-group-sm > .form-control, .input-group-sm > .input-group-text { padding: 0.25rem 0.4rem; font-size: 0.85rem; }
+/* Compact input groups (e.g. "+ [0] s" delay on sequence items) stay on one line */
+.input-group.input-group-sm { flex-wrap: nowrap; gap: 0; }
+.input-group.input-group-sm > .form-control { flex: 1 1 auto; width: 1%; min-width: 0; border-radius: 0; }
+.input-group.input-group-sm > :first-child { border-radius: 6px 0 0 6px; }
+.input-group.input-group-sm > :last-child { border-radius: 0 6px 6px 0; }
+
+/* List groups */
+.list-group { display: flex; flex-direction: column; padding: 0; margin: 0; }
+.list-group-item { display: block; padding: 0.5rem 0.75rem; border: 0 solid var(--border-subtle); border-bottom-width: 1px; color: var(--text-primary); }
+.list-group-flush > .list-group-item:last-child { border-bottom-width: 0; }
+
+/* Collapse (works with the data-bs-toggle="collapse" helper) */
+.collapse:not(.show) { display: none; }
+
+/* Modals */
+.modal-lg { max-width: 800px; }
+.modal-dialog-centered { display: flex; align-items: center; min-height: calc(100% - 3.5rem); }
+.modal-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+
+/* Misc utilities */
+.border { border: 1px solid var(--border-subtle) !important; }
+.border-success { border-color: var(--accent-success) !important; }
+.bg-dark { background: #0b0f13 !important; }
+.font-monospace { font-family: var(--font-mono) !important; }
+.font-weight-bold { font-weight: 700 !important; }
+.fs-5 { font-size: 1.25rem !important; }
+.small, small { font-size: 0.875em; }
+.d-inline-flex { display: inline-flex !important; }
+.pb-3 { padding-bottom: 1rem !important; }
+.rounded-pill { border-radius: 50rem !important; }
+.shadow-sm { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important; }
+.shadow { box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important; }
+.cursor-move { cursor: move; }
+.min-vh-20 { min-height: 20vh; }
+.table-hover tbody tr:hover { background: rgba(255, 255, 255, 0.03); }
+.badge-info { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid #38bdf8; }
+.badge-warning, .badge-pending { background: rgba(245, 158, 11, 0.15); color: var(--accent-warning); border: 1px solid var(--accent-warning); }
+.spinner-grow { display: inline-block; width: 2rem; height: 2rem; border-radius: 50%; background: currentColor; opacity: 0; animation: spinner-grow 0.75s linear infinite; vertical-align: -0.125em; }
+.spinner-grow-sm { width: 1rem; height: 1rem; }
+@keyframes spinner-grow { 0% { transform: scale(0); } 50% { opacity: 1; transform: none; } }
+
+/* Sequence builder item rows */
+.seq-item-card { gap: 0.5rem; flex-wrap: wrap; background: rgba(255, 255, 255, 0.02); }
+.seq-item-card > :first-child { flex: 1 1 200px; min-width: 0; max-width: none !important; }
+.seq-item-card > :last-child { flex: 0 0 auto; }
+
+/* Text boxes and dropdowns fill their column (Bootstrap default, missing from the subset) */
+.form-control, .form-select { display: block; width: 100%; }
+
+/* Dashboard numbers fit on one line in the 4-across cards on the 1024px screen */
+@media (max-width: 1199.98px) {
+    .metric-val { font-size: 1.6rem; white-space: nowrap; }
+}

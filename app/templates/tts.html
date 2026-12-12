@@ -49,10 +49,10 @@
                               placeholder="Type the message the PA system should speak..." required></textarea>
                 </div>
 
-                <div class="row g-2 mb-3">
+                <div class="row g-2 mb-3" data-voice-pair>
                     <div class="col-12 col-sm-7">
                         <label class="form-label small text-secondary">Voice Model</label>
-                        <select name="voice_model" id="tts-voice" class="form-select form-select-custom">
+                        <select name="voice_model" id="tts-voice" class="form-select form-select-custom" data-voice-select>
                             <option value="">Automatic (best available)</option>
                             {% for voice in voices %}
                             <option value="{{ voice.id }}" data-gender="{{ voice.gender }}">
@@ -63,7 +63,7 @@
                     </div>
                     <div class="col-12 col-sm-5">
                         <label class="form-label small text-secondary">Voice Gender</label>
-                        <select name="gender" id="tts-gender" class="form-select form-select-custom">
+                        <select name="gender" id="tts-gender" class="form-select form-select-custom" data-gender-select>
                             <option value="Neutral">Any</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
@@ -283,13 +283,13 @@
                         <textarea name="announcement_text" class="form-control form-control-custom" rows="5"
                                   maxlength="{{ max_text_length }}" required>{{ ann.announcement_text }}</textarea>
                     </div>
-                    <div class="row g-2 mb-3">
+                    <div class="row g-2 mb-3" data-voice-pair>
                         <div class="col-12 col-sm-7">
                             <label class="form-label small text-secondary">Voice Model</label>
-                            <select name="voice_model" class="form-select form-select-custom">
+                            <select name="voice_model" class="form-select form-select-custom" data-voice-select>
                                 <option value="">Automatic (best available)</option>
                                 {% for voice in voices %}
-                                <option value="{{ voice.id }}" {{ 'selected' if ann.voice_model == voice.id else '' }}>
+                                <option value="{{ voice.id }}" data-gender="{{ voice.gender }}" {{ 'selected' if ann.voice_model == voice.id else '' }}>
                                     {{ voice.display_name }} &mdash; {{ voice.language_label }} ({{ voice.gender }})
                                 </option>
                                 {% endfor %}
@@ -297,7 +297,7 @@
                         </div>
                         <div class="col-12 col-sm-5">
                             <label class="form-label small text-secondary">Voice Gender</label>
-                            <select name="gender" class="form-select form-select-custom">
+                            <select name="gender" class="form-select form-select-custom" data-gender-select>
                                 {% for g in ('Neutral', 'Male', 'Female') %}
                                 <option value="{{ g }}" {{ 'selected' if ann.gender == g else '' }}>
                                     {{ 'Any' if g == 'Neutral' else g }}
@@ -550,5 +550,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/tts.js') }}?v=1.0.1"></script>
+<script src="{{ url_for('static', filename='js/tts.js') }}?v=1.0.2"></script>
 {% endblock %}

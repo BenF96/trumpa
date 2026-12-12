@@ -383,3 +383,21 @@ def test_sequence_deep_search_and_archive(auth_client, app):
     with app.app_context():
         updated_seq = db.session.get(AnnouncementSequence, seq_id)
         assert updated_seq.status == AnnouncementSequence.STATUS_DRAFT
+
+
+def test_sequence_page_voice_gender_pair_and_monthly_day(auth_client):
+    page = auth_client.get('/sequences').get_data(as_text=True)
+    # Voice model and gender selects are paired so main.js keeps them in step
+    assert 'data-voice-pair' in page
+    assert 'id="modal-tts-voice" class="form-select form-select-custom" data-voice-select' in page
+    assert 'id="modal-tts-gender" class="form-select form-select-custom" data-gender-select' in page
+    # Monthly schedules can choose the day of the month
+    assert 'id="modal-sched-monthday"' in page and 'id="inline-sched-monthday"' in page
+    # The schedule dialog code no longer dereferences a null wrapper
+    assert 'const monthWrap = null' not in page
+
+
+def test_tts_page_voice_gender_pairs(auth_client):
+    page = auth_client.get('/tts').get_data(as_text=True)
+    assert 'id="tts-voice" class="form-select form-select-custom" data-voice-select' in page
+    assert 'id="tts-gender" class="form-select form-select-custom" data-gender-select' in page

@@ -148,6 +148,7 @@ function initEventListeners() {
     // Global Keyboard Shortcuts
     window.addEventListener('keydown', (e) => {
         if (['input', 'textarea', 'select'].includes(document.activeElement.tagName.toLowerCase())) return;
+        if (document.querySelector('.modal.show')) return;   // a dialog is open on top of the studio
         if (e.code === 'Space') {
             e.preventDefault();
             if (studioState === 'idle' || studioState === 'testing') startRecording();

@@ -100,6 +100,10 @@
                                 {% endfor %}
                             </select>
                         </div>
+                        <div class="mb-2 d-none" id="inline-sched-monthday-wrapper">
+                            <label class="form-label small text-secondary">Day of Month</label>
+                            <input type="number" id="inline-sched-monthday" class="form-control form-control-custom form-control-sm" min="1" max="31" value="1">
+                        </div>
 
                         <input type="hidden" name="schedule_date" id="inline-sched-final-date" value="">
                     </div>
@@ -273,20 +277,20 @@
                     <label class="form-label small text-secondary">Announcement Text *</label>
                     <textarea id="modal-tts-text" class="form-control form-control-custom" rows="4" placeholder="Type message to speak..."></textarea>
                 </div>
-                <div class="row g-2 mb-3">
+                <div class="row g-2 mb-3" data-voice-pair>
                     <div class="col-7">
                         <label class="form-label small text-secondary">Voice Model</label>
-                        <select id="modal-tts-voice" class="form-select form-select-custom">
+                        <select id="modal-tts-voice" class="form-select form-select-custom" data-voice-select>
                             <option value="">Automatic (Best)</option>
                             {% for v in voices %}
-                            <option value="{{ v.id }}">{{ v.display_name }} ({{ v.gender }})</option>
+                            <option value="{{ v.id }}" data-gender="{{ v.gender }}">{{ v.display_name }} ({{ v.gender }})</option>
                             {% endfor %}
                         </select>
                     </div>
                     <div class="col-5">
                         <label class="form-label small text-secondary">Voice Gender</label>
-                        <select id="modal-tts-gender" class="form-select form-select-custom">
-                            <option value="Neutral">Neutral</option>
+                        <select id="modal-tts-gender" class="form-select form-select-custom" data-gender-select>
+                            <option value="Neutral">Any</option>
                             <option value="Male">Male</option>
                             <option value="Female">Female</option>
                         </select>
@@ -378,7 +382,10 @@
                         </select>
                     </div>
 
-
+                    <div class="mb-3 d-none" id="modal-sched-monthday-wrapper">
+                        <label class="form-label small text-secondary">Day of Month</label>
+                        <input type="number" id="modal-sched-monthday" class="form-control form-control-custom" min="1" max="31" value="1">
+                    </div>
 
                     <div class="mb-3">
                         <label class="form-label small text-secondary">Schedule Time (24h) *</label>
@@ -530,7 +537,7 @@ function addTtsItemFromModal() {
     sequenceItems.push(item);
     renderItemsList();
     document.getElementById('modal-tts-text').value = '';
-    bootstrap.Modal.getInstance(document.getElementById('addTtsModal')).hide();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('addTtsModal')).hide();
 }
 
 function addAudioItemFromModal() {
@@ -546,7 +553,7 @@ function addAudioItemFromModal() {
 
     sequenceItems.push(item);
     renderItemsList();
-    bootstrap.Modal.getInstance(document.getElementById('addAudioModal')).hide();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('addAudioModal')).hide();
 }
 
 function updateItemDelay(index, val) {
@@ -759,7 +766,10 @@ function openScheduleModalFromBtn(btn) {
 function openScheduleModal(id, name, date, time, repeat, isScheduled) {
     document.getElementById('modal-sched-seq-title').innerText = name;
     document.getElementById('schedule-form').action = '/sequences/schedule/' + id;
-    document.getElementById('modal-sched-repeat').value = repeat || 'Once';
+    // Unscheduled sequences store repeat "None"; offer "Once" as the starting point
+    const validRepeat = ['Once', 'Daily', 'Weekly', 'Monthly'].includes(repeat) ? repeat : 'Once';
+    document.getElementById('modal-sched-repeat').value = validRepeat;
+    repeat = validRepeat;
     document.getElementById('modal-sched-time').value = time || '';
 
     const cancelBtn = document.getElementById('modal-cancel-sched-btn');
@@ -772,6 +782,8 @@ function openScheduleModal(id, name, date, time, repeat, isScheduled) {
 
     if (repeat === 'Weekly') {
         document.getElementById('modal-sched-weekday').value = date || 'Monday';
+    } else if (repeat === 'Monthly') {
+        document.getElementById('modal-sched-monthday').value = parseInt(date, 10) || 1;
     } else {
         document.getElementById('modal-sched-date').value = date || '';
     }
@@ -794,19 +806,18 @@ function toggleScheduleFields(prefix) {
     const repeat = document.getElementById(prefix + '-repeat').value;
     const dateWrap = document.getElementById(prefix + '-date-wrapper');
     const weekWrap = document.getElementById(prefix + '-weekday-wrapper');
-    const monthWrap = null;
+    const monthWrap = document.getElementById(prefix + '-monthday-wrapper');
 
-    dateWrap.classList.add('d-none');
-    weekWrap.classList.add('d-none');
-    monthWrap.classList.add('d-none');
+    [dateWrap, weekWrap, monthWrap].forEach(function (el) { if (el) el.classList.add('d-none'); });
 
     if (repeat === 'Weekly') {
-        weekWrap.classList.remove('d-none');
-    // 'Monthly' not supported — no wrapper needed
+        if (weekWrap) weekWrap.classList.remove('d-none');
+    } else if (repeat === 'Monthly') {
+        if (monthWrap) monthWrap.classList.remove('d-none');
     } else if (repeat === 'Once') {
-        dateWrap.classList.remove('d-none');
+        if (dateWrap) dateWrap.classList.remove('d-none');
     }
-    // 'Daily' requires no date wrapper
+    // 'Daily' needs no date
 }
 
 function prepareScheduleSubmit(prefix) {
@@ -815,6 +826,9 @@ function prepareScheduleSubmit(prefix) {
 
     if (repeat === 'Weekly') {
         finalInput.value = document.getElementById(prefix + '-weekday').value;
+    } else if (repeat === 'Monthly') {
+        const day = parseInt(document.getElementById(prefix + '-monthday').value, 10);
+        finalInput.value = String(Math.min(31, Math.max(1, day || 1)));
     } else if (repeat === 'Once') {
         finalInput.value = document.getElementById(prefix + '-date').value;
     } else {
