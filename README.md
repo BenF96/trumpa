@@ -1,6 +1,6 @@
-# TRUMPA - Offline Public Announcement Management System (v1.32.12122026)
+# TRUMPA - Offline Public Announcement Management System (v1.33)
 
-Version format: `MAJOR.DEPLOYS.DDMMYYYY` (1 · number of deployed updates · deploy date). The version is set in `app/version.py`.
+Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHub commit ID of the running code), e.g. `1.33.37adf91`. `MAJOR.DEPLOYS` is set in `app/version.py`; the commit ID is read from git when the app starts and is shown in the sidebar, the dashboard's System Specs card and `/api/health`.
 
 **TRUMPA** is a completely offline, autonomous Public Announcement Management System for a dedicated 64-bit ARM Linux device (Debian 13 "trixie", labwc desktop) with a touchscreen and speakers.
 

@@ -53,7 +53,7 @@ def test_api_recorder_endpoints(auth_client):
 def test_version_shown_in_health_and_pages(client, auth_client):
     from app.version import __version__
     import re
-    assert re.fullmatch(r'1\.\d+\.\d{8}', __version__)   # MAJOR.DEPLOYS.DDMMYYYY
+    assert re.fullmatch(r'1\.\d+\.([0-9a-f]{7}|unknown)', __version__)   # MAJOR.DEPLOYS.COMMIT
     assert client.get('/api/health').get_json()['version'] == __version__
     page = auth_client.get('/').get_data(as_text=True)
     assert f'Offline PA System v{__version__}' in page
