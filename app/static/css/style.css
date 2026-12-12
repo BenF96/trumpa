@@ -1739,3 +1739,17 @@ h6 { font-size: 0.98rem; font-weight: 700; line-height: 1.35; }
 }
 .category-pie-empty { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; color: var(--text-secondary); text-align: center; padding: 1.5rem; }
 .category-pie-empty i { font-size: 2rem; opacity: 0.5; }
+
+/* Dashboard > CPU Temperature: bar colour plus a word label (never colour alone) */
+.progress-bar.temp-normal { background-color: var(--accent-success); }
+.progress-bar.temp-warm { background-color: var(--accent-warning); }
+.progress-bar.temp-hot { background-color: #ef4444; }
+.temp-status {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    border: 1px solid currentColor;
+}
+.temp-status.temp-normal { color: var(--accent-success); }
+.temp-status.temp-warm { color: var(--accent-warning); }
+.temp-status.temp-hot { color: #ef4444; }
+.temp-status[hidden] { display: none !important; }

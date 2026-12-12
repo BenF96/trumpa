@@ -2,6 +2,9 @@
 document.addEventListener('DOMContentLoaded', function() {
     const cpuVal = document.getElementById('cpu-usage-val');
     const cpuBar = document.getElementById('cpu-usage-bar');
+    const tempVal = document.getElementById('cpu-temp-val');
+    const tempBar = document.getElementById('cpu-temp-bar');
+    const tempStatus = document.getElementById('cpu-temp-status');
     const ramVal = document.getElementById('ram-usage-val');
     const ramBar = document.getElementById('ram-usage-bar');
     const diskVal = document.getElementById('disk-usage-val');
@@ -131,6 +134,32 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (cpuVal) cpuVal.innerText = `${data.cpu_percent}%`;
                 if (cpuBar) cpuBar.style.width = `${data.cpu_percent}%`;
+
+                if (tempVal) {
+                    if (data.cpu_temp === null || data.cpu_temp === undefined) {
+                        tempVal.innerText = 'Not available';
+                        if (tempBar) tempBar.style.width = '0%';
+                        if (tempStatus) tempStatus.hidden = true;
+                    } else {
+                        const t = Number(data.cpu_temp);
+                        const max = Number(data.cpu_temp_max) || 85;
+                        const level = (data.cpu_temp_status || 'Normal').toLowerCase();
+                        tempVal.innerText = `${t.toFixed(1)} °C`;
+                        if (tempBar) {
+                            tempBar.style.width = `${Math.max(0, Math.min(100, (t / max) * 100))}%`;
+                            tempBar.className = `progress-bar temp-${level}`;
+                        }
+                        if (tempStatus) {
+                            tempStatus.hidden = false;
+                            tempStatus.className = `temp-status temp-${level}`;
+                            const icon = level === 'hot' ? 'fa-fire' : level === 'warm' ? 'fa-temperature-half' : 'fa-check';
+                            tempStatus.innerHTML = `<i class="fas ${icon}"></i> ${data.cpu_temp_status}`;
+                            tempStatus.title = level === 'hot'
+                                ? `Hot: the device slows itself down at about ${max} °C. Check its cooling.`
+                                : level === 'warm' ? 'Warm: fine, but keep an eye on it.' : 'Normal temperature.';
+                        }
+                    }
+                }
 
                 if (ramVal) ramVal.innerText = `${data.mem_percent}%`;
                 if (ramBar) ramBar.style.width = `${data.mem_percent}%`;

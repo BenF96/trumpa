@@ -175,6 +175,19 @@
                 </div>
             </div>
 
+            <div class="mb-3" id="cpu-temp-row">
+                <div class="d-flex justify-content-between align-items-center small text-secondary mb-1">
+                    <span>CPU Temperature</span>
+                    <span class="d-flex align-items-center gap-2">
+                        <span id="cpu-temp-status" class="temp-status" hidden></span>
+                        <strong id="cpu-temp-val">--</strong>
+                    </span>
+                </div>
+                <div class="progress" style="height: 6px; background: rgba(255,255,255,0.08);">
+                    <div id="cpu-temp-bar" class="progress-bar temp-normal" style="width: 0%;"></div>
+                </div>
+            </div>
+
             <div class="mb-3">
                 <div class="d-flex justify-content-between small text-secondary mb-1">
                     <span>RAM Memory</span>
@@ -265,5 +278,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=2.0.0"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=2.1.0"></script>
 {% endblock %}

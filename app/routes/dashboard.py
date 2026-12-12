@@ -57,6 +57,39 @@ def get_system_uptime():
     except Exception:
         return "N/A"
 
+THERMAL_ZONE = '/sys/class/thermal/thermal_zone0/temp'
+# The Pi 5 slows itself down (throttles) to cool off at about 85 °C.
+TEMP_THROTTLE_C = 85.0
+
+
+def get_cpu_temperature():
+    """CPU temperature in °C (one decimal), or None when the machine has no
+    readable sensor (e.g. Windows)."""
+    try:
+        temps = psutil.sensors_temperatures() if hasattr(psutil, 'sensors_temperatures') else {}
+        for name in ('cpu_thermal', 'coretemp', 'k10temp', 'cpu-thermal', 'soc_thermal'):
+            if temps.get(name):
+                return round(float(temps[name][0].current), 1)
+    except Exception:
+        pass
+    try:
+        with open(THERMAL_ZONE) as f:
+            return round(int(f.read().strip()) / 1000.0, 1)
+    except (OSError, ValueError):
+        return None
+
+
+def temperature_status(celsius):
+    """'Normal' / 'Warm' / 'Hot' for the dashboard label (None -> None)."""
+    if celsius is None:
+        return None
+    if celsius >= 75:
+        return 'Hot'
+    if celsius >= 60:
+        return 'Warm'
+    return 'Normal'
+
+
 def get_category_distribution():
     categories = ['General', 'Emergency', 'Daily Routine', 'Event', 'Safety', 'Custom']
     counts_query = db.session.query(
@@ -166,8 +199,13 @@ def system_stats():
     player_status = audio_player.get_status()
     cat_labels, cat_values = get_category_distribution()
 
+    cpu_temp = get_cpu_temperature()
+
     return jsonify({
         'cpu_percent': cpu_percent,
+        'cpu_temp': cpu_temp,
+        'cpu_temp_status': temperature_status(cpu_temp),
+        'cpu_temp_max': TEMP_THROTTLE_C,
         'mem_percent': mem_percent,
         'disk_used': disk['used_gb'],
         'disk_total': disk['total_gb'],
