@@ -12,6 +12,11 @@ USER_HOME=$(eval echo "~$USER")
 DESKTOP_DIR="$USER_HOME/Desktop"
 MENU_DIR="$USER_HOME/.local/share/applications"
 AUTOSTART_DIR="$USER_HOME/.config/autostart"
+ICON="$APP_DIR/app/static/img/trumpa-logo.png"
+# Wayland app ID Chromium gives the window opened by launch_app.sh
+# (--app=http://127.0.0.1:5000, profile "Default"); the taskbar uses it to
+# find the window's icon.
+WINDOW_APP_ID="chrome-127.0.0.1__-Default"
 
 echo "=========================================================="
 echo " Setting up TRUMPA Native Desktop Application Shortcut    "
@@ -33,10 +38,11 @@ Name=TRUMPA PA System
 GenericName=Public Announcement System
 Comment=Manage and play automated public announcements and sequences
 Exec=$APP_DIR/launch_app.sh
-Icon=$APP_DIR/app/static/img/trumpa-logo.png
+Icon=$ICON
 Terminal=false
 Categories=AudioVideo;Audio;Utility;
 StartupNotify=true
+StartupWMClass=$WINDOW_APP_ID
 "
 
 # 1. Install to Desktop
@@ -52,6 +58,19 @@ echo "$DESKTOP_CONTENT" > "$MENU_DIR/Trumpa.desktop"
 chmod +x "$MENU_DIR/Trumpa.desktop"
 echo "[✔] Added to Raspberry Pi Application Menu (Sound & Video / Utilities)"
 
+# Taskbar icon: the panel looks up "<window app ID>.desktop" for an open
+# window's icon. Hidden from the menu so TRUMPA isn't listed twice.
+echo "[Desktop Entry]
+Version=1.0
+Type=Application
+Name=TRUMPA PA System
+Exec=$APP_DIR/launch_app.sh
+Icon=$ICON
+Terminal=false
+NoDisplay=true
+StartupWMClass=$WINDOW_APP_ID" > "$MENU_DIR/$WINDOW_APP_ID.desktop"
+echo "[✔] Taskbar shows the TRUMPA icon for the app window"
+
 # 3. Open automatically when the desktop starts (after boot / autologin)
 mkdir -p "$AUTOSTART_DIR"
 AUTOSTART_CONTENT="[Desktop Entry]
@@ -60,7 +79,7 @@ Type=Application
 Name=TRUMPA PA System
 Comment=Open the TRUMPA app window (maximized) when the desktop starts
 Exec=$APP_DIR/launch_app.sh
-Icon=$APP_DIR/app/static/img/trumpa-logo.png
+Icon=$ICON
 Terminal=false
 X-GNOME-Autostart-enabled=true"
 echo "$AUTOSTART_CONTENT" > "$AUTOSTART_DIR/trumpa-app.desktop"
