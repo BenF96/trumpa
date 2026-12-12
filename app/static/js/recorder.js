@@ -1092,16 +1092,16 @@ async function loadLibraryRecordings() {
             const escapedNotes = (rec.notes || '').replace(/"/g, '&quot;');
             return `
                 <tr id="rec-row-${rec.id}" data-filename="${escapedFilename}">
-                    <td>
+                    <td data-label="Recording">
                         <div class="d-flex align-items-center gap-2">
                             <i class="fas fa-file-audio text-info fs-5"></i>
                             <span class="fw-semibold rec-filename-text text-truncate" style="max-width: 220px;" title="${escapedFilename}">${escapedFilename}</span>
                         </div>
                     </td>
-                    <td><span class="badge bg-secondary font-monospace rec-duration-badge">${rec.duration}s</span></td>
-                    <td><small class="text-secondary rec-date-text">${rec.recorded_at || 'Just now'}</small></td>
-                    <td><small class="text-secondary rec-notes-text">${rec.notes || '-'}</small></td>
-                    <td>
+                    <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">${rec.duration}s</span></td>
+                    <td data-label="Recorded"><small class="text-secondary rec-date-text">${rec.recorded_at || 'Just now'}</small></td>
+                    <td data-label="Notes"><small class="text-secondary rec-notes-text">${rec.notes || '-'}</small></td>
+                    <td data-label="Play">
                         ${window.paMiniPlayerHtml(rec.filename, rec.duration)}
                     </td>
                     <td class="text-end">

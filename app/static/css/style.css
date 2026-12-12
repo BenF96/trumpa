@@ -1453,7 +1453,7 @@ button:active, .btn:active, .btn-player:active {
 .btn-link:hover { color: var(--text-primary); }
 
 /* Button groups */
-.btn-group { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; vertical-align: middle; }
+.btn-group { display: inline-flex; flex-wrap: nowrap; gap: 0.25rem; vertical-align: middle; }
 .btn-group-sm > .btn { padding: 0.25rem 0.55rem; font-size: 0.8rem; border-radius: 6px; }
 
 /* Small form controls and input groups */
@@ -1516,3 +1516,122 @@ button:active, .btn:active, .btn-player:active {
 /* Saved Sequences: cards keep their full height and the list scrolls
    (flex items shrink by default, which cut every card off below its title) */
 .seq-library-list > *, .d-flex.flex-column.overflow-auto > * { flex-shrink: 0; }
+
+/* ==========================================================================
+   Tables: fit the 1024px screen, and become stacked cards on phones
+   ========================================================================== */
+@media (max-width: 1199.98px) {
+    .table-custom th, .table-custom td {
+        min-width: 0 !important;
+        padding: 0.55rem 0.5rem;
+    }
+    .table-custom th { white-space: normal; font-size: 0.68rem; letter-spacing: 0.5px; }
+    .table-custom td.text-nowrap:not(.text-end) { white-space: normal !important; }
+    .table-custom .pa-mini { min-width: 130px; }
+}
+
+@media (max-width: 575.98px) {
+    .table-responsive { overflow-x: visible; }
+    .table-responsive > .table-custom,
+    .table-responsive > .table-custom > tbody,
+    .table-responsive > .table-custom > tbody > tr,
+    .table-responsive > .table-custom > tbody > tr > td {
+        display: block;
+        width: 100%;
+    }
+    .table-responsive > .table-custom > thead { display: none; }
+    .table-responsive > .table-custom > tbody > tr {
+        margin-bottom: 0.75rem;
+        padding: 0.55rem 0.8rem;
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.025);
+    }
+    .table-responsive > .table-custom > tbody > tr > td {
+        padding: 0.35rem 0 !important;
+        border: 0 !important;
+        text-align: left !important;
+        white-space: normal !important;
+        width: auto !important;
+        min-width: 0 !important;
+        word-break: break-word;
+    }
+    /* Label on its own small line above the value */
+    .table-responsive > .table-custom > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.15rem;
+        font-size: 0.7rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        text-transform: uppercase;
+        color: var(--text-muted);
+    }
+    /* Action cells: buttons on their own row, wrapping */
+    .table-responsive > .table-custom > tbody > tr > td:not([data-label]) {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding-top: 0.6rem !important;
+        border-top: 1px solid var(--border-subtle) !important;
+        margin-top: 0.3rem;
+    }
+    /* Empty-state rows spanning all columns */
+    .table-responsive > .table-custom > tbody > tr > td[colspan] { display: block; text-align: center !important; border-top: 0 !important; }
+    .table-responsive > .table-custom > tbody > tr:has(> td[colspan]) { border: 0; background: none; }
+}
+
+/* Headings: the subset sets no sizes, so browsers used their defaults
+   (h6 is about 11px), which made every card heading tiny */
+h5 { font-size: 1.1rem; font-weight: 700; }
+h6 { font-size: 0.98rem; font-weight: 700; line-height: 1.35; }
+/* Card headings use "m-0 ... mb-3": the bottom margin should win */
+.m-0.mb-1 { margin-bottom: 0.25rem !important; }
+.m-0.mb-2 { margin-bottom: 0.5rem !important; }
+.m-0.mb-3 { margin-bottom: 1rem !important; }
+.m-0.mb-4 { margin-bottom: 1.5rem !important; }
+/* Headings that are only "m-0" in a card still need a gap below */
+.card-custom > h6.m-0:not([class*="mb-"]) { margin-bottom: 0.75rem !important; }
+
+/* On/off switches (form-switch): drawn as a real switch, label aligned */
+.form-check.form-switch {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding-left: 0 !important;
+}
+.form-switch .form-check-input {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 0 0 auto;
+    margin: 0 !important;
+    width: 2.6rem;
+    height: 1.4rem;
+    border-radius: 2rem;
+    border: 1px solid var(--border-color);
+    background-color: #2a323c;
+    background-image: radial-gradient(circle, #ffffff 42%, transparent 46%);
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: left center;
+    transition: background-position 0.15s ease, background-color 0.15s ease;
+    cursor: pointer;
+}
+.form-switch .form-check-input:checked {
+    background-color: var(--accent-blue);
+    border-color: var(--accent-blue);
+    background-position: right center;
+}
+.form-switch .form-check-input:disabled { opacity: 0.45; cursor: not-allowed; }
+.form-switch .form-check-input:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+.form-switch .form-check-label { margin: 0; }
+@media (pointer: coarse), (max-width: 1024px) and (max-height: 700px) {
+    .form-switch .form-check-input { width: 3rem; height: 1.65rem; }
+}
+
+/* Selected button in a toggle group (e.g. Oscilloscope / Frequency Spectrum) */
+.btn-outline-secondary.active { background: rgba(214, 28, 78, 0.15); border-color: var(--accent-blue); color: var(--text-primary); }
+/* TTS row actions wrap as whole groups */
+.table-custom td.text-end .btn-group { flex-wrap: wrap; justify-content: flex-end; }

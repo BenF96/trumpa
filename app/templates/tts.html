@@ -501,12 +501,12 @@
                         <tbody>
                             {% for voice in voices %}
                             <tr>
-                                <td>
+                                <td data-label="Voice">
                                     <div class="fw-bold">{{ voice.display_name }}</div>
                                     <div class="small text-secondary font-monospace">{{ voice.id }}</div>
                                 </td>
-                                <td class="small">{{ voice.language_label }}</td>
-                                <td class="small"><span class="badge bg-secondary">{{ voice.gender }}</span></td>
+                                <td data-label="Language" class="small">{{ voice.language_label }}</td>
+                                <td data-label="Gender" class="small"><span class="badge bg-secondary">{{ voice.gender }}</span></td>
                                 <td class="text-end">
                                     <form method="POST" action="{{ url_for('tts.update_voice') }}"
                                           class="d-flex gap-1 justify-content-end">

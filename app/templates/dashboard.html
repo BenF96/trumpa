@@ -115,10 +115,10 @@
                     <tbody>
                         {% for sched in upcoming_schedules %}
                         <tr>
-                            <td>
+                            <td data-label="Item">
                                 <strong>{{ sched.title }}</strong>
                             </td>
-                            <td>
+                            <td data-label="Type">
                                 {% if sched.item_type == 'Sequence' %}
                                 <span class="badge bg-primary"><i class="fas fa-layer-group me-1"></i> SEQUENCE</span>
                                 {% elif sched.item_type == 'TTS' %}
@@ -127,8 +127,8 @@
                                 <span class="badge bg-secondary"><i class="fas fa-music me-1"></i> AUDIO</span>
                                 {% endif %}
                             </td>
-                            <td><span class="badge bg-secondary">{{ sched.repeat_type }}</span></td>
-                            <td><i class="far fa-clock text-info me-1"></i> {{ sched.schedule_time }}</td>
+                            <td data-label="Repeat"><span class="badge bg-secondary">{{ sched.repeat_type }}</span></td>
+                            <td data-label="Time"><i class="far fa-clock text-info me-1"></i> {{ sched.schedule_time }}</td>
                             <td class="text-end">
                                 {% if sched.item_type == 'Sequence' %}
                                 <button class="btn btn-primary btn-sm btn-play-sequence" data-seq-id="{{ sched.seq_id }}" title="Play Sequence Now">

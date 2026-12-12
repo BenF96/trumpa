@@ -145,9 +145,9 @@
 
             <!-- Live 60fps Visualizer Canvas -->
             <div class="mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-2">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div class="d-flex align-items-center gap-2">
-                        <span class="small fw-semibold text-secondary"><i class="fas fa-wave-square me-1"></i> Live Audio Scope</span>
+                        <span class="small fw-semibold text-secondary text-nowrap"><i class="fas fa-wave-square me-1"></i> Live Audio Scope</span>
                         <span class="badge-status badge-stopped" id="studio-status-badge">READY</span>
                     </div>
                     <!-- Visualizer Mode Toggle -->
@@ -281,16 +281,16 @@
                     <tbody id="library-table-tbody">
                         {% for rec in recordings %}
                         <tr id="rec-row-{{ rec.id }}" data-filename="{{ rec.filename }}">
-                            <td>
+                            <td data-label="Recording">
                                 <div class="d-flex align-items-center gap-2">
                                     <i class="fas fa-file-audio text-info fs-5"></i>
                                     <span class="fw-semibold rec-filename-text text-truncate" style="max-width: 220px;">{{ rec.filename }}</span>
                                 </div>
                             </td>
-                            <td><span class="badge bg-secondary font-monospace rec-duration-badge">{{ rec.duration }}s</span></td>
-                            <td><small class="text-secondary rec-date-text">{{ rec.recorded_at.strftime('%Y-%m-%d %H:%M') if rec.recorded_at else '' }}</small></td>
-                            <td><small class="text-secondary rec-notes-text">{{ rec.notes or '-' }}</small></td>
-                            <td>
+                            <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">{{ rec.duration }}s</span></td>
+                            <td data-label="Recorded"><small class="text-secondary rec-date-text">{{ rec.recorded_at.strftime('%Y-%m-%d %H:%M') if rec.recorded_at else '' }}</small></td>
+                            <td data-label="Notes"><small class="text-secondary rec-notes-text">{{ rec.notes or '-' }}</small></td>
+                            <td data-label="Play">
                                 {{ pa_player(rec.filename, rec.duration) }}
                             </td>
                             <td class="text-end">
@@ -530,5 +530,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.4.8"></script>
+<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.4.9"></script>
 {% endblock %}

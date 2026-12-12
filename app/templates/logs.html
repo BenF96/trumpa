@@ -32,10 +32,10 @@
             <tbody>
                 {% for log in logs %}
                 <tr>
-                    <td style="width: 180px;" class="small text-secondary">
+                    <td data-label="Time" style="width: 180px;" class="small text-secondary">
                         <i class="far fa-clock me-1"></i> {{ log.created_at.strftime('%Y-%m-%d %H:%M:%S') }}
                     </td>
-                    <td style="width: 140px;">
+                    <td data-label="Event" style="width: 140px;">
                         {% if log.event_type == 'Playback' %}
                         <span class="badge bg-primary">Playback</span>
                         {% elif log.event_type == 'Recording' %}
@@ -48,7 +48,7 @@
                         <span class="badge bg-secondary">System</span>
                         {% endif %}
                     </td>
-                    <td>{{ log.description }}</td>
+                    <td data-label="Details">{{ log.description }}</td>
                 </tr>
                 {% endfor %}
             </tbody>
