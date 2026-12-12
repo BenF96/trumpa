@@ -201,9 +201,10 @@
     <div class="bento-md">
         <div class="card-custom">
             <h6 class="m-0 font-weight-bold mb-3">
-                <i class="fas fa-chart-bar me-2 text-primary"></i> Announcement Distribution by Category
+                <i class="fas fa-chart-pie me-2 text-primary"></i> Announcement Distribution by Category
             </h6>
-            <canvas id="announcementStatsChart" style="max-height: 220px;"></canvas>
+            <div id="category-pie" class="category-pie" role="img" aria-label="Announcements by category"
+                 data-labels='{{ category_labels|tojson }}' data-values='{{ category_values|tojson }}'></div>
         </div>
     </div>
 
@@ -264,6 +265,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/chart.min.js') }}"></script>
-<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/dashboard.js') }}?v=2.0.0"></script>
 {% endblock %}

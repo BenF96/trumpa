@@ -62,10 +62,17 @@ def get_category_distribution():
     counts_query = db.session.query(
         Announcement.category, func.count(Announcement.id)
     ).group_by(Announcement.category).all()
-    counts_dict = dict(counts_query)
-    
-    labels = categories
-    values = [counts_dict.get(cat, 0) for cat in categories]
+    counts_dict = {(cat or 'General'): n for cat, n in counts_query}
+
+    # The six standard categories keep their order (and so their colours);
+    # any other category in use (e.g. "Text-to-Speech") follows, largest
+    # first. Past 8 slices the smallest extras fold into "Other".
+    extras = sorted((c for c in counts_dict if c not in categories),
+                    key=lambda c: (-counts_dict[c], c))
+    labels = categories + extras
+    values = [counts_dict.get(cat, 0) for cat in labels]
+    if len(labels) > 8:
+        labels, values = labels[:7] + ['Other'], values[:7] + [sum(values[7:])]
     return labels, values
 
 @dashboard_bp.route('/')

@@ -58,3 +58,18 @@ def test_old_log_entries_shown_in_new_formats():
     # already-new entries are unchanged
     new = "Created schedule for 'A' (Daily at 8:00 AM)."
     assert nice_log(new) == new
+
+
+def test_dashboard_pie_includes_every_category(app, auth_client):
+    from app import db
+    from app.models import Announcement
+    with app.app_context():
+        for t, c in [('a', 'General'), ('b', 'Text-to-Speech'), ('c', 'Text-to-Speech')]:
+            db.session.add(Announcement(title=t, category=c, audio_file='x.mp3', duration=1))
+        db.session.commit()
+    html = auth_client.get('/').get_data(as_text=True)
+    assert 'id="category-pie"' in html and 'chart.min.js' not in html
+    data = auth_client.get('/stats/system').get_json()
+    labels, values = data['category_labels'], data['category_values']
+    assert labels[:6] == ['General', 'Emergency', 'Daily Routine', 'Event', 'Safety', 'Custom']
+    assert dict(zip(labels, values))['Text-to-Speech'] == 2
