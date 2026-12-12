@@ -9,8 +9,8 @@
     <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <!-- Offline Embedded FontAwesome & Styles -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}?v=2.0.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.2">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}?v=2.0.1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.3">
     <!-- FontAwesome 6.4.0 Free, bundled locally (works with no internet) -->
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}?v=6.4.0">
     {% block extra_css %}{% endblock %}
@@ -134,7 +134,7 @@
                     <i class="fas fa-sun"></i>
                 </button>
 
-                <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-2 nav-brand-badge">
                     <img src="{{ url_for('static', filename='img/trumpa-logo.svg') }}" alt="" width="22" height="22" class="trumpa-mark">
                     <span class="small text-secondary fw-semibold">TRUMPA System</span>
                 </div>
@@ -274,7 +274,7 @@
 <!-- Scripts -->
 <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}?v=1.0.5"></script>
 <script>window.TRUMPA_SESSION_TIMEOUT_MINUTES = {{ session_timeout_minutes|default(0)|int }};</script>
-<script src="{{ url_for('static', filename='js/main.js') }}?v=1.0.9"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v=1.1.0"></script>
 <script src="{{ url_for('static', filename='js/player.js') }}?v=1.0.6"></script>
 {% block extra_js %}{% endblock %}
 </body>

@@ -1285,3 +1285,50 @@ button:active, .btn:active, .btn-player:active {
     white-space: nowrap;
 }
 [data-theme="dark"] .studio-hw-badge { color: #ff6b8e; }
+
+/* ==========================================================================
+   Responsive layout fixes (top bar, form controls, touch targets)
+   ========================================================================== */
+
+/* Top bar: on narrower screens show only the time, drop the redundant
+   "TRUMPA System" label (the logo is in the sidebar) and tighten spacing,
+   so the page title is no longer cut off. */
+@media (max-width: 1199.98px) {
+    .top-navbar { padding: 0.7rem 1rem; }
+    .top-navbar .nav-right { gap: 0.6rem; }
+    .top-navbar #system-clock .clock-date { display: none; }
+    .top-navbar .nav-brand-badge { display: none !important; }
+}
+@media (max-width: 1024px) {
+    .top-navbar .nav-right .dropdown .user-menu-name { display: none; }
+    .top-navbar .navbar-title { font-size: 1.1rem; }
+}
+@media (max-width: 575.98px) {
+    .top-navbar .navbar-title { font-size: 0.95rem; letter-spacing: -0.2px; }
+    .top-navbar .nav-right #fullscreen-toggle-btn { display: none; }
+}
+
+/* Form controls never force their container wider than the screen */
+.form-select, .form-select-custom, .form-control, .form-control-custom {
+    max-width: 100%;
+    min-width: 0;
+}
+.filter-form > .form-control { flex: 1 1 160px; }
+.filter-form > .form-select { flex: 0 1 170px; }
+
+/* Input groups (e.g. chime file + Preview button) wrap instead of overflowing */
+.input-group { flex-wrap: wrap; gap: 0.5rem; }
+.input-group > .form-select,
+.input-group > .form-control { flex: 1 1 200px; width: auto; }
+.input-group > .btn { flex: 0 0 auto; }
+
+/* Touchscreens and 7-inch panels: finger-sized sliders, checkboxes and handles */
+@media (pointer: coarse), (max-width: 1024px) and (max-height: 700px) {
+    input[type="range"] { min-height: 32px; }
+    .form-check { padding-left: 2.1rem; min-height: 1.75rem; }
+    .form-check-input { width: 1.5rem; height: 1.5rem; margin-left: -2.1rem; }
+    .form-switch .form-check-input { width: 2.9rem; height: 1.6rem; }
+    .form-switch { padding-left: 3.4rem; }
+    .form-switch .form-check-input { margin-left: -3.4rem; }
+    .player-bar-toggle-btn { padding: 6px 18px; top: -34px; }
+}

@@ -56,7 +56,9 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Restore stored sidebar mode preference (or default to compact on 7-inch displays)
     const storedSidebarMode = localStorage.getItem('trumpa_sidebar_mode');
-    const is7InchScreen = window.innerWidth <= 1024 && window.innerHeight <= 700;
+    // Default to the icon strip on small screens (7-inch panels and tablets);
+    // below 768px the sidebar is an off-canvas drawer instead.
+    const is7InchScreen = window.innerWidth <= 1024;
 
     if (wrapperEl) {
         if (storedSidebarMode === 'compact' || (!storedSidebarMode && is7InchScreen)) {
@@ -175,7 +177,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const now = new Date();
             const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
             const dateStr = now.toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' });
-            clockEl.innerHTML = `<i class="far fa-clock me-1"></i> ${dateStr} - <strong>${timeStr}</strong>`;
+            clockEl.innerHTML = `<i class="far fa-clock me-1"></i><span class="clock-date">${dateStr} - </span><strong>${timeStr}</strong>`;
         }
     }
     setInterval(updateClock, 1000);

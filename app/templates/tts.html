@@ -122,7 +122,7 @@
         <div class="card-custom">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                 <form method="GET" action="{{ url_for('tts.index') }}"
-                      class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 420px;">
+                      class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 filter-form" style="max-width: 420px;">
                     <input type="text" name="search" class="form-control form-control-custom"
                            placeholder="Search title or spoken text..." value="{{ search_query }}">
                     <select name="status" class="form-select form-select-custom" style="max-width: 140px;"

@@ -7,7 +7,7 @@
 <div class="card-custom mb-4">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <!-- Filter Form -->
-        <form method="GET" action="{{ url_for('logs.index') }}" class="d-flex align-items-center gap-2 flex-grow-1" style="max-width: 550px;">
+        <form method="GET" action="{{ url_for('logs.index') }}" class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 filter-form" style="max-width: 550px;">
             <input type="text" name="search" class="form-control form-control-custom" placeholder="Search log text..." value="{{ search_query }}">
             <select name="event_type" class="form-select form-select-custom" style="max-width: 170px;" onchange="this.form.submit()">
                 <option value="All">All Event Types</option>
