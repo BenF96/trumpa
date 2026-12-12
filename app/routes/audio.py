@@ -10,7 +10,7 @@ from app.audio.player import AudioPlayerManager, audio_player
 from app.audio.paths import folder_path, resolve_audio_path, sync_recordings_with_disk
 from app.audio.recorder import audio_recorder
 from app.audio.processor import audio_processor
-from app.dates import nice_date, nice_time
+from app.dates import nice_date, nice_time, nice_duration
 
 logger = logging.getLogger(__name__)
 
@@ -229,7 +229,7 @@ def studio_save():
             )
             db.session.add(rec)
 
-        log = Log(event_type='Recording', description=f"Saved microphone recording '{final_filename}' ({duration}s).")
+        log = Log(event_type='Recording', description=f"Saved microphone recording '{final_filename}' ({nice_duration(duration)}).")
         db.session.add(log)
         db.session.commit()
         rec_dict = rec.to_dict()
@@ -299,7 +299,7 @@ def studio_upload():
             rec.recorded_at = datetime.now()
             if notes:
                 rec.notes = notes
-        log = Log(event_type='Recording', description=f"Captured microphone recording '{filename}' ({duration}s).")
+        log = Log(event_type='Recording', description=f"Captured microphone recording '{filename}' ({nice_duration(duration)}).")
         db.session.add(log)
         db.session.commit()
 
@@ -380,7 +380,7 @@ def studio_process():
         else:
             rec.duration = duration
             rec.notes = f"Mastered ({preset})"
-        log = Log(event_type='Recording', description=f"DSP Mastered voice recording '{out_filename}' ({duration}s).")
+        log = Log(event_type='Recording', description=f"DSP Mastered voice recording '{out_filename}' ({nice_duration(duration)}).")
         db.session.add(log)
         db.session.commit()
 

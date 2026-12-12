@@ -58,7 +58,7 @@
                             </td>
                             <td data-label="Size" class="text-nowrap">{{ f.size_mb }} MB</td>
                             <td data-label="Duration" class="text-nowrap">
-                                <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(f.duration or 0) }}s
+                                <i class="far fa-clock me-1 text-muted"></i>{{ f.duration|nice_duration }}
                             </td>
                             <td data-label="Play">
                                 {{ pa_player(f.filename, f.duration) }}
@@ -109,7 +109,7 @@
                                 <strong class="fw-bold text-break d-block" style="word-break: break-word;">{{ r.filename }}</strong>
                             </td>
                             <td data-label="Duration" class="text-nowrap">
-                                <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(r.duration or 0) }}s
+                                <i class="far fa-clock me-1 text-muted"></i>{{ r.duration|nice_duration }}
                             </td>
                             <td data-label="Recorded At" class="text-nowrap small text-secondary">
                                 {{ r.recorded_at|nice_datetime }}

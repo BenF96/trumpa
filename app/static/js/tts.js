@@ -130,7 +130,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const playerBox = document.getElementById('tts-preview-player');
             const label = document.getElementById('tts-preview-label');
 
-            label.textContent = data.voice + ' · ' + data.engine + ' · ' + data.duration + 's';
+            label.textContent = data.voice + ' · ' + data.engine + ' · ' + niceDuration(data.duration);
             // Play the preview on the PA speakers (grey player shows progress / stops it)
             const previewFile = decodeURIComponent((data.audio_url || '').split('/').pop());
             playerBox.innerHTML = window.paMiniPlayerHtml(previewFile, data.duration);

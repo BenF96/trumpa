@@ -1,3 +1,12 @@
+// Seconds -> "2 min 43 sec" / "24 sec" (same as the server's nice_duration)
+window.niceDuration = function(seconds) {
+    const total = Math.round(parseFloat(seconds) || 0);
+    if (total <= 0) return '0 sec';
+    const m = Math.floor(total / 60), s = total % 60;
+    if (!m) return s + ' sec';
+    return m + ' min' + (s ? ' ' + s + ' sec' : '');
+};
+
 /* TRUMPA Main UI Script */
 document.addEventListener('DOMContentLoaded', function() {
     // Theme Toggle Handler

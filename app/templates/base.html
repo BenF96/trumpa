@@ -275,7 +275,7 @@
 <script src="{{ url_for('static', filename='js/bootstrap.bundle.min.js') }}?v=1.1.0"></script>
 <script>window.TRUMPA_SESSION_TIMEOUT_MINUTES = {{ session_timeout_minutes|default(0)|int }};
 window.TRUMPA_HTTPS_PORT = {{ trumpa_https_port|default(none)|tojson }};</script>
-<script src="{{ url_for('static', filename='js/main.js') }}?v=1.1.5"></script>
+<script src="{{ url_for('static', filename='js/main.js') }}?v=1.1.6"></script>
 <script src="{{ url_for('static', filename='js/player.js') }}?v=1.0.8"></script>
 {% block extra_js %}{% endblock %}
 </body>

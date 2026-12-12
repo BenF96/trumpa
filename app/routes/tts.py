@@ -27,6 +27,7 @@ from flask import (
 from app.audio.player import AudioPlayerManager, audio_player
 from app.models import db, Announcement, Log, TTSAnnouncement, Setting, \
     find_time_conflict, time_conflict_message, validate_schedule_input, item_duration
+from app.dates import nice_duration
 from app.tts import (
     TTSGenerationError,
     build_output_filename,
@@ -352,7 +353,7 @@ def create():
             _log(
                 'TTS',
                 f"Audio Generated - '{tts.title}' rendered by {result['engine_label']} "
-                f"({result['duration']}s, {result['characters']} characters)."
+                f"({nice_duration(result['duration'])}, {result['characters']} characters)."
             )
             message = f"Announcement '{title}' created and audio generated successfully."
             if result.get('warning'):
@@ -510,7 +511,7 @@ def generate(id):
     _log(
         'TTS',
         f"Audio Generated - '{tts.title}' rendered by {result['engine_label']} "
-        f"({result['duration']}s, {result['characters']} characters)."
+        f"({nice_duration(result['duration'])}, {result['characters']} characters)."
     )
 
     return jsonify({

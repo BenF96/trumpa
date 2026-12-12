@@ -6,6 +6,7 @@ from app.audio.player import audio_player
 from app.audio.paths import resolve_audio_path, folder_path, sync_recordings_with_disk
 from app.audio.recorder import audio_recorder
 from app.audio.processor import audio_processor
+from app.dates import nice_duration
 
 logger = logging.getLogger(__name__)
 
@@ -177,7 +178,7 @@ def recorder_stop():
                 rec.duration = duration
                 if notes:
                     rec.notes = notes
-            log = Log(event_type='Recording', description=f"Captured microphone recording '{saved_filename}' ({duration}s).")
+            log = Log(event_type='Recording', description=f"Captured microphone recording '{saved_filename}' ({nice_duration(duration)}).")
             db.session.add(log)
             db.session.commit()
             rec_dict = rec.to_dict()

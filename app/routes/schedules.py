@@ -1,7 +1,7 @@
 from flask import Blueprint, render_template, redirect, url_for, flash, request
 from app.models import db, Schedule, Announcement, AnnouncementSequence, TTSAnnouncement, Log, normalize_schedule_slot, \
     find_time_conflict, time_conflict_message, validate_schedule_input, SCHEDULE_REPEAT_TYPES, item_duration
-from app.dates import nice_date, nice_time
+from app.dates import nice_date, nice_time, nice_duration
 
 schedules_bp = Blueprint('schedules', __name__)
 
@@ -108,7 +108,7 @@ def index():
             'id': f"seq_{seq.id}",
             'raw_id': seq.id,
             'title': seq.name,
-            'subtitle': f"Sequence • {seq.item_count} items ({seq.total_duration}s)",
+            'subtitle': f"Sequence • {seq.item_count} items ({nice_duration(seq.total_duration)})",
             'repeat_type': seq.repeat_type or 'Daily',
             'schedule_date': seq.schedule_date or 'Everyday',
             'schedule_time': seq.schedule_time[:5] if seq.schedule_time else '00:00',

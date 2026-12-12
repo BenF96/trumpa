@@ -182,7 +182,7 @@
                             <td data-label="Audio">
                                 {% if ann.has_audio %}
                                 <i class="fas fa-file-audio me-1 text-info"></i>
-                                <span class="small" data-duration>{{ '%.1f'|format(ann.duration or 0) }}s</span>
+                                <span class="small" data-duration>{{ ann.duration|nice_duration }}</span>
                                 {% else %}
                                 <span class="small text-secondary"><i class="fas fa-minus-circle me-1"></i> Not generated</span>
                                 {% endif %}
@@ -550,5 +550,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/tts.js') }}?v=1.0.2"></script>
+<script src="{{ url_for('static', filename='js/tts.js') }}?v=1.0.3"></script>
 {% endblock %}

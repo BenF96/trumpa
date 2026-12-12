@@ -1,4 +1,4 @@
-# TRUMPA - Offline Public Announcement Management System (v1.49)
+# TRUMPA - Offline Public Announcement Management System (v1.50)
 
 Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHub commit ID of the running code), e.g. `1.34.ee44210`. `MAJOR.DEPLOYS` is set in `app/version.py`; the commit ID is read from git when the app starts and is shown in the sidebar, the dashboard's System Specs card and `/api/health`.
 

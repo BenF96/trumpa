@@ -31,3 +31,12 @@ def test_schedule_summary_uses_readable_date_and_time():
     assert t.schedule_summary == 'Once on Nov 3, 2026 at 1:30 PM'
     t.repeat_type = 'Daily'
     assert t.schedule_summary == 'Daily at 1:30 PM'
+
+
+def test_nice_duration_in_minutes():
+    from app.dates import nice_duration
+    assert nice_duration(24.0) == '24 sec'
+    assert nice_duration(163.7) == '2 min 44 sec'
+    assert nice_duration(180) == '3 min'
+    assert nice_duration(0) == '0 sec'
+    assert nice_duration(None) == '0 sec'

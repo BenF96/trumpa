@@ -45,7 +45,7 @@
 
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <label class="form-label small text-secondary mb-0">Sequence Items (Drag to reorder)</label>
-                    <span class="badge bg-secondary font-monospace" id="seq-total-duration">Est. Duration: 0s</span>
+                    <span class="badge bg-secondary font-monospace" id="seq-total-duration">Est. Duration: 0 sec</span>
                 </div>
 
                 <!-- Drag-and-Drop Item Container -->
@@ -153,7 +153,7 @@
                             <div class="fw-bold fs-6 text-truncate" title="{{ seq.name }}">{{ seq.name }}</div>
                             <div class="small text-secondary text-truncate">
                                 <i class="fas fa-list-ol me-1"></i> {{ seq.item_count }} items &bull;
-                                <i class="far fa-clock me-1"></i> Est. {{ '%.1f'|format(seq.total_duration or 0) }}s &bull;
+                                <i class="far fa-clock me-1"></i> Est. {{ seq.total_duration|nice_duration }} &bull;
                                 <span class="text-info font-monospace">{{ seq.schedule_summary }}</span>
                             </div>
                         </div>
@@ -182,7 +182,7 @@
                                         {% endif %}
                                     </div>
                                     <div class="text-secondary small font-monospace flex-shrink-0 text-end" style="white-space: nowrap;">
-                                        {% if item.delay_after > 0 %}+{{ '%.1f'|format(item.delay_after) }}s delay{% else %}{{ '%.1f'|format(item.duration or 0) }}s{% endif %}
+                                        {% if item.delay_after > 0 %}+{{ '%.1f'|format(item.delay_after) }}s delay{% else %}{{ item.duration|nice_duration }}{% endif %}
                                     </div>
                                 </div>
                                 {% endfor %}
@@ -329,7 +329,7 @@
                     <select id="modal-audio-file" class="form-select form-select-custom">
                         <option value="">-- Choose File --</option>
                         {% for f in audio_files %}
-                        <option value="{{ f.filename }}">{{ f.title }} ({{ '%.1f'|format(f.duration or 0) }}s)</option>
+                        <option value="{{ f.filename }}">{{ f.title }} ({{ f.duration|nice_duration }})</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -432,7 +432,7 @@
                     <div class="col-6 col-md-3">
                         <div class="p-2 rounded bg-secondary bg-opacity-10 border border-secondary border-opacity-25">
                             <span class="text-secondary small d-block">Est. Duration</span>
-                            <strong class="fs-6" id="inspect-seq-duration">0s</strong>
+                            <strong class="fs-6" id="inspect-seq-duration">0 sec</strong>
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
@@ -510,7 +510,7 @@ function renderItemsList() {
     });
 
     listEl.innerHTML = html;
-    document.getElementById('seq-total-duration').innerText = `Est. Duration: ${Math.round(totalDur)}s`;
+    document.getElementById('seq-total-duration').innerText = `Est. Duration: ${niceDuration(totalDur)}`;
     document.getElementById('items_json').value = JSON.stringify(sequenceItems);
 }
 
@@ -892,7 +892,7 @@ function inspectSequenceFromBtn(btn) {
         document.getElementById('inspect-seq-title').innerHTML = `<i class="fas fa-layer-group text-primary me-2"></i> ${escapeHtml(seq.name)}`;
         document.getElementById('inspect-seq-status').innerText = seq.status || 'Draft';
         document.getElementById('inspect-seq-items-count').innerText = `${seq.item_count || (seq.items ? seq.items.length : 0)} items`;
-        document.getElementById('inspect-seq-duration').innerText = `${seq.total_duration || 0}s`;
+        document.getElementById('inspect-seq-duration').innerText = niceDuration(seq.total_duration);
         document.getElementById('inspect-seq-schedule').innerText = seq.schedule_summary || 'None';
 
         const listContainer = document.getElementById('inspect-seq-items-list');
@@ -917,7 +917,7 @@ function inspectSequenceFromBtn(btn) {
                             <span class="badge ${isTts ? 'bg-primary' : 'bg-success'}">${isTts ? 'TTS' : 'Audio'}</span>
                             <strong class="text-white">${escapeHtml(title)}</strong>
                         </div>
-                        <span class="text-secondary small font-monospace"><i class="far fa-clock me-1"></i> ${dur}s</span>
+                        <span class="text-secondary small font-monospace"><i class="far fa-clock me-1"></i> ${niceDuration(dur)}</span>
                     </div>
                     <div class="small text-secondary ps-4 ms-2 border-start border-secondary border-opacity-50">
                         ${isTts ? `Voice: <strong>${escapeHtml(voice)}</strong> &bull; Rate: ${rate}x &bull; Vol: ${vol}%` : `File: <strong>${escapeHtml(title)}</strong>`}

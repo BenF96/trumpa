@@ -64,3 +64,17 @@ def nice_time(value, empty='', seconds=False):
             return value
     hour = parsed.hour % 12 or 12
     return f'{hour}:{parsed:%M}' + (f':{parsed:%S}' if seconds else '') + (' AM' if parsed.hour < 12 else ' PM')
+
+
+def nice_duration(seconds, empty='0 sec'):
+    """Seconds -> '2 min 43 sec', '1 min', '24 sec'."""
+    try:
+        total = int(round(float(seconds or 0)))
+    except (TypeError, ValueError):
+        return empty
+    if total <= 0:
+        return empty
+    minutes, secs = divmod(total, 60)
+    if not minutes:
+        return f'{secs} sec'
+    return f'{minutes} min' + (f' {secs} sec' if secs else '')

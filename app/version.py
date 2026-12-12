@@ -15,7 +15,7 @@ Example: 1.33.37adf91
 import os
 import subprocess
 
-BASE_VERSION = '1.49'   # MAJOR.DEPLOYS - bump DEPLOYS with every release
+BASE_VERSION = '1.50'   # MAJOR.DEPLOYS - bump DEPLOYS with every release
 
 _REPO_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

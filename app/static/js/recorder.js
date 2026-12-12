@@ -600,8 +600,8 @@ async function saveRecording() {
             if (timerDisplay) timerDisplay.innerText = '00:00.00';
             if (recSubStatus) {
                 recSubStatus.innerText = savedData.warning
-                    ? `Saved ${savedData.filename} (${savedData.duration}s) - ${savedData.warning}`
-                    : `Saved to Library: ${savedData.filename} (${savedData.duration}s)`;
+                    ? `Saved ${savedData.filename} (${niceDuration(savedData.duration)}) - ${savedData.warning}`
+                    : `Saved to Library: ${savedData.filename} (${niceDuration(savedData.duration)})`;
             }
 
             // Clear inputs for next take
@@ -636,7 +636,7 @@ function showSaveSuccessAlert(rec) {
                 <div>
                     <strong>Voice Recording Saved!</strong>
                     <span class="ms-1 font-monospace">${rec.filename}</span>
-                    <span class="badge bg-success bg-opacity-25 text-success ms-2 font-monospace">${rec.duration}s</span>
+                    <span class="badge bg-success bg-opacity-25 text-success ms-2 font-monospace">${niceDuration(rec.duration)}</span>
                 </div>
             </div>
             <div class="d-flex align-items-center gap-2">
@@ -1098,7 +1098,7 @@ async function loadLibraryRecordings() {
                             <span class="fw-semibold rec-filename-text text-truncate" style="max-width: 220px;" title="${escapedFilename}">${escapedFilename}</span>
                         </div>
                     </td>
-                    <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">${rec.duration}s</span></td>
+                    <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">${niceDuration(rec.duration)}</span></td>
                     <td data-label="Recorded"><small class="text-secondary rec-date-text">${rec.recorded_at_display || rec.recorded_at || 'Just now'}</small></td>
                     <td data-label="Notes"><small class="text-secondary rec-notes-text">${rec.notes || '-'}</small></td>
                     <td data-label="Play">

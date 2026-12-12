@@ -287,7 +287,7 @@
                                     <span class="fw-semibold rec-filename-text text-truncate" style="max-width: 220px;">{{ rec.filename }}</span>
                                 </div>
                             </td>
-                            <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">{{ rec.duration }}s</span></td>
+                            <td data-label="Duration"><span class="badge bg-secondary font-monospace rec-duration-badge">{{ rec.duration|nice_duration }}</span></td>
                             <td data-label="Recorded"><small class="text-secondary rec-date-text">{{ rec.recorded_at|nice_datetime }}</small></td>
                             <td data-label="Notes"><small class="text-secondary rec-notes-text">{{ rec.notes or '-' }}</small></td>
                             <td data-label="Play">
@@ -530,5 +530,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.5.0"></script>
+<script src="{{ url_for('static', filename='js/recorder.js') }}?v=2.5.1"></script>
 {% endblock %}
