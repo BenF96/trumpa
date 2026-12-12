@@ -218,38 +218,39 @@ document.addEventListener('DOMContentLoaded', function() {
 })();
 
 // Standby mode (Settings > Session Timeout): after the idle time with no touch,
-// mouse or keyboard input, cover the screen with a clock. This is NOT a logout:
-// a tap resumes exactly where the user left off.
+// mouse or keyboard input, the page goes black and the Pi's screen is powered
+// off. This is NOT a logout: a tap turns the screen back on where it left off.
 document.addEventListener('DOMContentLoaded', function() {
     const minutes = window.TRUMPA_SESSION_TIMEOUT_MINUTES || 0;
     const standby = document.getElementById('standby-overlay');
-    if (!minutes || !standby) return;
-    const limitMs = minutes * 60 * 1000;
-    const timeEl = document.getElementById('standby-time');
-    const dateEl = document.getElementById('standby-date');
-    let idleTimer = null;
-    let clockTimer = null;
+    if (!standby) return;
 
-    function renderClock() {
-        const now = new Date();
-        timeEl.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-        dateEl.textContent = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    function setScreen(state) {
+        // The server ignores this unless the request comes from the Pi itself.
+        return fetch('/api/display/' + state, { method: 'POST', cache: 'no-store' }).catch(function() {});
     }
+
+    // A page (re)loaded while the screen was off must not leave it dark.
+    setScreen('on');
+    if (!minutes) return;
+
+    const limitMs = minutes * 60 * 1000;
+    let idleTimer = null;
 
     function isActive() { return standby.classList.contains('active'); }
 
     function enterStandby() {
         if (isActive()) return;
-        renderClock();
-        clockTimer = setInterval(renderClock, 1000);
         standby.classList.add('active');
         standby.setAttribute('aria-hidden', 'false');
+        setScreen('off');
     }
 
     function exitStandby() {
+        const wasActive = isActive();
         standby.classList.remove('active');
         standby.setAttribute('aria-hidden', 'true');
-        clearInterval(clockTimer);
+        if (wasActive) setScreen('on');
         resetIdle();
     }
 

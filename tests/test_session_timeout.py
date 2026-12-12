@@ -20,7 +20,7 @@ def test_default_standby_timeout_is_5_minutes(app):
 def test_settings_page_saves_timeout(auth_client, app):
     page = auth_client.get('/settings')
     assert b'Session Timeout' in page.data
-    assert b'Standby after 5 minutes of inactivity' in page.data
+    assert b'Screen off after 5 minutes of inactivity' in page.data
     auth_client.post('/settings', data={'session_timeout_minutes': '15'}, follow_redirects=True)
     with app.app_context():
         assert session_timeout.timeout_minutes() == 15
@@ -51,3 +51,30 @@ def test_idle_time_does_not_log_the_user_out(auth_client, app, monkeypatch, minu
     monkeypatch.setattr(time, 'time', lambda: real_time() + (minutes + 60) * 60)
     assert auth_client.get('/announcements').status_code == 200
     assert auth_client.get('/api/player/status').status_code == 200
+
+
+def test_display_power_from_the_pi_itself(auth_client, monkeypatch):
+    calls = []
+    monkeypatch.setattr('app.display_power.set_display_power', lambda on: calls.append(on) or True)
+    local = {'REMOTE_ADDR': '127.0.0.1'}
+    assert auth_client.post('/api/display/off', environ_base=local).get_json()['applied'] is True
+    assert auth_client.post('/api/display/on', environ_base=local).get_json()['applied'] is True
+    assert calls == [False, True]
+
+
+def test_display_power_ignored_from_other_devices(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr('app.display_power.set_display_power', lambda on: calls.append(on) or True)
+    client.environ_base['REMOTE_ADDR'] = '10.195.68.50'   # e.g. a phone on the hotspot
+    client.post('/login', data={'username': 'admin', 'password': 'admin123'})
+    res = client.post('/api/display/off')
+    assert res.status_code == 200 and res.get_json()['applied'] is False
+    assert calls == []
+
+
+def test_display_power_requires_login(client):
+    assert client.post('/api/display/off', environ_base={'REMOTE_ADDR': '127.0.0.1'}).status_code == 401
+
+
+def test_display_power_rejects_unknown_state(auth_client):
+    assert auth_client.post('/api/display/dim', environ_base={'REMOTE_ADDR': '127.0.0.1'}).status_code == 404
