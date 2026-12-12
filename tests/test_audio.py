@@ -26,3 +26,30 @@ def test_audio_upload_and_delete(auth_client, app):
     assert res.status_code == 200
     assert b'deleted successfully' in res.data
     assert not os.path.exists(upload_path)
+
+
+def test_audio_library_has_play_on_pa_button(auth_client, app):
+    # Library files can be played on the PA speakers, not only previewed in the browser
+    path = os.path.join(app.config['UPLOAD_FOLDER'], 'pa_button_test.mp3')
+    with open(path, 'wb') as f:
+        f.write(b'\x00' * 64)
+    try:
+        page = auth_client.get('/audio/library').get_data(as_text=True)
+        assert 'Play on PA' in page
+        assert 'data-ann-file="pa_button_test.mp3"' in page
+        assert 'Preview (this device)' in page
+    finally:
+        os.remove(path)
+
+
+def test_play_on_pa_sends_file_to_device_player(auth_client, app, monkeypatch):
+    from app.audio.player import audio_player
+    played = {}
+    def fake_play(file_path, title, announcement_id=None):
+        played.update(path=file_path, title=title)
+        return True, 'Playing'
+    monkeypatch.setattr(audio_player, 'play', fake_play)
+    res = auth_client.post('/api/player/play', json={'announcement_id': '', 'audio_file': 'ring_notification.mp3',
+                                                      'title': 'ring_notification.mp3'})
+    assert res.get_json()['success'] is True
+    assert played['path'].endswith('ring_notification.mp3')
