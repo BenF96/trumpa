@@ -1530,58 +1530,63 @@ button:active, .btn:active, .btn-player:active {
     .table-custom .pa-mini { min-width: 130px; }
 }
 
-@media (max-width: 575.98px) {
-    .table-responsive { overflow-x: visible; }
-    .table-responsive > .table-custom,
-    .table-responsive > .table-custom > tbody,
-    .table-responsive > .table-custom > tbody > tr,
-    .table-responsive > .table-custom > tbody > tr > td {
-        display: block;
-        width: 100%;
-    }
-    .table-responsive > .table-custom > thead { display: none; }
-    .table-responsive > .table-custom > tbody > tr {
+/* Card layout whenever a table's own space is narrow: full sidebar on the
+   1024px screen (~650px), tablets and phones. Keyed to the table wrapper's
+   width with a container query, not to the screen width. */
+.table-responsive { container-type: inline-size; container-name: tbl; }
+@container tbl (max-width: 760px) {
+    .table-custom, .table-custom > tbody { display: block; width: 100%; }
+    .table-custom > thead { display: none; }
+    .table-custom > tbody > tr {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 0.45rem 1rem;
         margin-bottom: 0.75rem;
-        padding: 0.55rem 0.8rem;
+        padding: 0.7rem 0.9rem;
         border: 1px solid var(--border-subtle);
         border-radius: 12px;
         background: rgba(255, 255, 255, 0.025);
     }
-    .table-responsive > .table-custom > tbody > tr > td {
-        padding: 0.35rem 0 !important;
+    .table-custom > tbody > tr > td {
+        display: block;
+        padding: 0 !important;
         border: 0 !important;
         text-align: left !important;
         white-space: normal !important;
         width: auto !important;
         min-width: 0 !important;
-        word-break: break-word;
+        overflow-wrap: anywhere;
     }
     /* Label on its own small line above the value */
-    .table-responsive > .table-custom > tbody > tr > td[data-label]::before {
+    .table-custom > tbody > tr > td[data-label]::before {
         content: attr(data-label);
         display: block;
-        margin-bottom: 0.15rem;
-        font-size: 0.7rem;
+        margin-bottom: 0.1rem;
+        font-size: 0.68rem;
         font-weight: 700;
         letter-spacing: 0.5px;
         text-transform: uppercase;
         color: var(--text-muted);
     }
-    /* Action cells: buttons on their own row, wrapping */
-    .table-responsive > .table-custom > tbody > tr > td:not([data-label]) {
+    /* First cell (the name/title) spans the card's top line */
+    .table-custom > tbody > tr > td:first-child { grid-column: 1 / -1; }
+    .table-custom > tbody > tr > td:first-child::before { display: none; }
+    /* Action cells: buttons along the bottom, right-aligned */
+    .table-custom > tbody > tr > td:not([data-label]) {
+        grid-column: 1 / -1;
         display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        justify-content: flex-end;
         flex-wrap: wrap;
-        padding-top: 0.6rem !important;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 0.4rem;
+        padding-top: 0.55rem !important;
         border-top: 1px solid var(--border-subtle) !important;
-        margin-top: 0.3rem;
     }
     /* Empty-state rows spanning all columns */
-    .table-responsive > .table-custom > tbody > tr > td[colspan] { display: block; text-align: center !important; border-top: 0 !important; }
-    .table-responsive > .table-custom > tbody > tr:has(> td[colspan]) { border: 0; background: none; }
+    .table-custom > tbody > tr:has(> td[colspan]) { display: block; border: 0; background: none; }
+    .table-custom > tbody > tr > td[colspan] { text-align: center !important; border-top: 0 !important; }
 }
+[data-theme="light"] .table-custom > tbody > tr { background: inherit; }
 
 /* Headings: the subset sets no sizes, so browsers used their defaults
    (h6 is about 11px), which made every card heading tiny */
