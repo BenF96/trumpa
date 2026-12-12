@@ -90,6 +90,43 @@ def temperature_status(celsius):
     return 'Normal'
 
 
+HWMON_ROOT = '/sys/class/hwmon'
+FAN_LEVELS = ('Off', 'Low', 'Medium', 'High', 'Full')
+
+
+def _read_int(path):
+    try:
+        with open(path) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return None
+
+
+def get_fan_status():
+    """The cooling fan (the Pi 5's pwm-fan): {'rpm', 'percent', 'level'}, or
+    None when there is no fan to read (e.g. Windows, or no fan fitted)."""
+    import glob
+    for hw in sorted(glob.glob(os.path.join(HWMON_ROOT, 'hwmon*'))):
+        try:
+            with open(os.path.join(hw, 'name')) as f:
+                if f.read().strip() != 'pwmfan':
+                    continue
+        except OSError:
+            continue
+        rpm = _read_int(os.path.join(hw, 'fan1_input'))
+        pwm = _read_int(os.path.join(hw, 'pwm1'))
+        if rpm is None and pwm is None:
+            return None
+        percent = round((pwm or 0) * 100 / 255) if pwm is not None else (100 if rpm else 0)
+        if not rpm and not pwm:
+            level = 'Off'
+        else:
+            # Pi 5 fan steps: 75 / 125 / 175 / 250 of 255 -> Low / Medium / High / Full
+            level = FAN_LEVELS[1 if percent < 40 else 2 if percent < 60 else 3 if percent < 90 else 4]
+        return {'rpm': rpm or 0, 'percent': percent, 'level': level}
+    return None
+
+
 def get_category_distribution():
     categories = ['General', 'Emergency', 'Daily Routine', 'Event', 'Safety', 'Custom']
     counts_query = db.session.query(
@@ -206,6 +243,7 @@ def system_stats():
         'cpu_temp': cpu_temp,
         'cpu_temp_status': temperature_status(cpu_temp),
         'cpu_temp_max': TEMP_THROTTLE_C,
+        'fan': get_fan_status(),
         'mem_percent': mem_percent,
         'disk_used': disk['used_gb'],
         'disk_total': disk['total_gb'],

@@ -5,6 +5,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const tempVal = document.getElementById('cpu-temp-val');
     const tempBar = document.getElementById('cpu-temp-bar');
     const tempStatus = document.getElementById('cpu-temp-status');
+    const fanVal = document.getElementById('fan-val');
+    const fanBar = document.getElementById('fan-bar');
+    const fanLevel = document.getElementById('fan-level');
     const ramVal = document.getElementById('ram-usage-val');
     const ramBar = document.getElementById('ram-usage-bar');
     const diskVal = document.getElementById('disk-usage-val');
@@ -157,6 +160,25 @@ document.addEventListener('DOMContentLoaded', function() {
                             tempStatus.title = level === 'hot'
                                 ? `Hot: the device slows itself down at about ${max} °C. Check its cooling.`
                                 : level === 'warm' ? 'Warm: fine, but keep an eye on it.' : 'Normal temperature.';
+                        }
+                    }
+                }
+
+                if (fanVal) {
+                    const fan = data.fan;
+                    if (!fan) {
+                        fanVal.innerText = 'Not available';
+                        if (fanBar) fanBar.style.width = '0%';
+                        if (fanLevel) fanLevel.hidden = true;
+                    } else {
+                        fanVal.innerText = `${Number(fan.rpm).toLocaleString('en-US')} RPM`;
+                        if (fanBar) fanBar.style.width = `${Math.max(0, Math.min(100, fan.percent))}%`;
+                        if (fanLevel) {
+                            fanLevel.hidden = false;
+                            const off = fan.level === 'Off';
+                            fanLevel.className = 'fan-level' + (off ? ' is-off' : '');
+                            fanLevel.innerHTML = `<i class="fas fa-fan${off ? '' : ' fa-spin-slow'}"></i> ${fan.level}`;
+                            fanLevel.title = `Fan power ${fan.percent}%`;
                         }
                     }
                 }

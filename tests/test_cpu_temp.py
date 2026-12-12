@@ -30,3 +30,38 @@ def test_stats_include_temperature(monkeypatch, auth_client):
     assert data['cpu_temp'] == 78.2 and data['cpu_temp_status'] == 'Hot' and data['cpu_temp_max'] == 85.0
     html = auth_client.get('/').get_data(as_text=True)
     assert 'id="cpu-temp-val"' in html
+
+
+def _fake_fan(tmp_path, rpm, pwm, name='pwmfan'):
+    hw = tmp_path / 'hwmon2'
+    hw.mkdir()
+    (hw / 'name').write_text(name + '\n')
+    (hw / 'fan1_input').write_text(f'{rpm}\n')
+    (hw / 'pwm1').write_text(f'{pwm}\n')
+    return str(tmp_path)
+
+
+def test_fan_low(monkeypatch, tmp_path):
+    monkeypatch.setattr(dashboard, 'HWMON_ROOT', _fake_fan(tmp_path, 3010, 75))
+    assert dashboard.get_fan_status() == {'rpm': 3010, 'percent': 29, 'level': 'Low'}
+
+
+def test_fan_levels(monkeypatch, tmp_path):
+    root = _fake_fan(tmp_path, 0, 0)
+    monkeypatch.setattr(dashboard, 'HWMON_ROOT', root)
+    assert dashboard.get_fan_status()['level'] == 'Off'
+    for pwm, level in ((125, 'Medium'), (175, 'High'), (250, 'Full')):
+        (tmp_path / 'hwmon2' / 'pwm1').write_text(f'{pwm}\n')
+        (tmp_path / 'hwmon2' / 'fan1_input').write_text('5000\n')
+        assert dashboard.get_fan_status()['level'] == level
+
+
+def test_no_fan(monkeypatch, tmp_path):
+    monkeypatch.setattr(dashboard, 'HWMON_ROOT', _fake_fan(tmp_path, 0, 0, name='cpu_thermal'))
+    assert dashboard.get_fan_status() is None
+
+
+def test_stats_include_fan(monkeypatch, auth_client):
+    monkeypatch.setattr(dashboard, 'get_fan_status', lambda: {'rpm': 3010, 'percent': 29, 'level': 'Low'})
+    assert auth_client.get('/stats/system').get_json()['fan']['rpm'] == 3010
+    assert 'id="fan-val"' in auth_client.get('/').get_data(as_text=True)

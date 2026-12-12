@@ -1753,3 +1753,14 @@ h6 { font-size: 0.98rem; font-weight: 700; line-height: 1.35; }
 .temp-status.temp-warm { color: var(--accent-warning); }
 .temp-status.temp-hot { color: #ef4444; }
 .temp-status[hidden] { display: none !important; }
+
+/* Dashboard > Fan Speed */
+.fan-level {
+    display: inline-flex; align-items: center; gap: 0.3rem;
+    padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.72rem; font-weight: 700;
+    border: 1px solid currentColor; color: #0ea5e9;
+}
+.fan-level.is-off { color: var(--text-secondary); }
+.fan-level[hidden] { display: none !important; }
+.fa-spin-slow { animation: fa-spin 2.5s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .fa-spin-slow { animation: none; } }
