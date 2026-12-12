@@ -366,7 +366,9 @@ def test_audio_library_view_syncs_recordings(auth_client, app):
 def test_studio_recorder_view_has_preview(auth_client, test_audio_file):
     res = auth_client.get('/audio/recorder')
     assert res.status_code == 200
-    assert b'table-audio-preview' in res.data
+    # Grey player plays the recording on the PA speakers, not in the browser
+    assert b'class="pa-mini"' in res.data
+    assert b'<audio' not in res.data
     assert test_audio_file.encode() in res.data
 
 

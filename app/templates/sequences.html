@@ -712,8 +712,13 @@ function previewItem(index) {
     .then(r => r.json())
     .then(data => {
         if (data.success && data.audio_url) {
-            const a = new Audio(data.audio_url);
-            a.play();
+            // Play the preview on the PA speakers
+            const file = decodeURIComponent(data.audio_url.split('/').pop());
+            fetch('/api/player/play', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ audio_file: file, title: 'Preview - ' + (item.title || item.label || file) })
+            }).then(r => r.json()).then(res => { if (!res.success) alert('Playback error: ' + res.message); });
         } else {
             alert(data.message || 'Unable to preview item.');
         }

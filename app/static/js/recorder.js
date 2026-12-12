@@ -1089,7 +1089,6 @@ async function loadLibraryRecordings() {
         tbody.innerHTML = recordings.map(rec => {
             const escapedFilename = (rec.filename || '').replace(/"/g, '&quot;');
             const escapedNotes = (rec.notes || '').replace(/"/g, '&quot;');
-            const audioSrc = rec.audio_url || `/audio/file/recordings/${encodeURIComponent(rec.filename)}`;
             return `
                 <tr id="rec-row-${rec.id}" data-filename="${escapedFilename}">
                     <td>
@@ -1102,15 +1101,10 @@ async function loadLibraryRecordings() {
                     <td><small class="text-secondary rec-date-text">${rec.recorded_at || 'Just now'}</small></td>
                     <td><small class="text-secondary rec-notes-text">${rec.notes || '-'}</small></td>
                     <td>
-                        <audio controls class="table-audio-preview" style="height: 32px; width: 100%; min-width: 130px; max-width: 160px;">
-                            <source src="${audioSrc}">
-                        </audio>
+                        ${window.paMiniPlayerHtml(rec.filename, rec.duration)}
                     </td>
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
-                            <button type="button" class="btn btn-secondary" onclick="playOnSpeakers('${escapedFilename}')" title="Play on Speakers">
-                                <i class="fas fa-volume-high text-success"></i>
-                            </button>
                             <button type="button" class="btn btn-secondary" onclick="broadcastRecording('${escapedFilename}')" title="Broadcast Live">
                                 <i class="fas fa-tower-broadcast text-danger"></i>
                             </button>

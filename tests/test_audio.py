@@ -54,3 +54,22 @@ def test_play_on_pa_sends_file_to_device_player(auth_client, app, monkeypatch):
                                                       'title': 'ring_notification.mp3'})
     assert res.get_json()['success'] is True
     assert played['path'].endswith('ring_notification.mp3')
+
+
+def test_previews_are_found_for_the_pa_player(app):
+    # TTS / sequence previews live in generated/previews; the PA player must find them by name
+    from app.audio.paths import resolve_audio_path
+    with app.app_context():
+        d = os.path.join(app.config['GENERATED_FOLDER'], 'previews')
+        os.makedirs(d, exist_ok=True)
+        path = os.path.join(d, 'preview_123.wav')
+        open(path, 'wb').close()
+        try:
+            assert resolve_audio_path('preview_123.wav') == path
+        finally:
+            os.remove(path)
+
+
+def test_no_browser_only_players_left(auth_client):
+    for page in ('/audio/library', '/audio/recorder', '/tts', '/settings', '/sequences'):
+        assert b'<audio' not in auth_client.get(page).data, page

@@ -187,7 +187,7 @@
                         </button>
                     </div>
                     <div id="chime-audio-preview" class="mt-2" style="display: none;">
-                        <audio id="chime-audio-player" controls class="w-100"></audio>
+                        <div id="chime-pa-player"></div>
                     </div>
                 </div>
 
@@ -294,16 +294,13 @@ function testChimePlayback() {
     const chimeSelect = document.getElementById('chime_file');
     const selectedFile = chimeSelect ? chimeSelect.value : 'ring_notification.mp3';
     const previewContainer = document.getElementById('chime-audio-preview');
-    const audioPlayer = document.getElementById('chime-audio-player');
-    
-    if (audioPlayer && previewContainer) {
-        audioPlayer.src = `/audio/file/notifications/${encodeURIComponent(selectedFile)}`;
+    const playerBox = document.getElementById('chime-pa-player');
+
+    // Play the chosen chime on the PA speakers (the device finds it in any audio folder)
+    if (playerBox && previewContainer) {
+        playerBox.innerHTML = window.paMiniPlayerHtml(selectedFile, 0);
         previewContainer.style.display = 'block';
-        audioPlayer.play().catch(e => {
-            // If not found in notifications, try uploads
-            audioPlayer.src = `/audio/file/uploads/${encodeURIComponent(selectedFile)}`;
-            audioPlayer.play().catch(err => console.log('Audio playback error:', err));
-        });
+        window.paMiniPlay(playerBox.querySelector('.pa-mini'));
     }
 }
 </script>

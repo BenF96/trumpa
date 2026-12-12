@@ -1,0 +1,10 @@
+{# Grey player that plays a file on the PA speakers (logic in static/js/player.js) #}
+{% macro pa_player(filename, duration=0) -%}
+<div class="pa-mini" data-file="{{ filename }}" data-duration="{{ '%.1f'|format(duration or 0) }}">
+    <button type="button" class="pa-mini-btn" title="Play on the PA speakers" aria-label="Play {{ filename }} on the PA speakers">
+        <i class="fas fa-play"></i>
+    </button>
+    <div class="pa-mini-track"><div class="pa-mini-fill"></div></div>
+    <span class="pa-mini-time"></span>
+</div>
+{%- endmacro %}

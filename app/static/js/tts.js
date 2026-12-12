@@ -134,15 +134,15 @@ document.addEventListener('DOMContentLoaded', function () {
             }
 
             const box = document.getElementById('tts-preview-box');
-            const audio = document.getElementById('tts-preview-audio');
+            const playerBox = document.getElementById('tts-preview-player');
             const label = document.getElementById('tts-preview-label');
 
             label.textContent = data.voice + ' · ' + data.engine + ' · ' + data.duration + 's';
-            audio.src = data.audio_url;
+            // Play the preview on the PA speakers (grey player shows progress / stops it)
+            const previewFile = decodeURIComponent((data.audio_url || '').split('/').pop());
+            playerBox.innerHTML = window.paMiniPlayerHtml(previewFile, data.duration);
             box.classList.remove('d-none');
-            audio.play().catch(function () {
-                /* Autoplay may be blocked; the visible controls still work. */
-            });
+            window.paMiniPlay(playerBox.querySelector('.pa-mini'));
 
             if (data.warning) notify(data.warning, 'warning');
         });

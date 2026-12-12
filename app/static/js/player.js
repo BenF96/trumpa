@@ -230,7 +230,23 @@ function playAnnouncement(id, title, audioFile) {
     }
     function baseName(path) { return (path || '').split(/[\\/]/).pop(); }
 
+    let lastStatus = null;
+
+    function esc(v) {
+        return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    // Same markup as templates/_pa_player.html, for players added by scripts
+    window.paMiniPlayerHtml = function (file, duration) {
+        const f = esc(file);
+        return `<div class="pa-mini" data-file="${f}" data-duration="${parseFloat(duration) || 0}">` +
+            `<button type="button" class="pa-mini-btn" title="Play on the PA speakers" aria-label="Play ${f} on the PA speakers"><i class="fas fa-play"></i></button>` +
+            `<div class="pa-mini-track"><div class="pa-mini-fill"></div></div><span class="pa-mini-time"></span></div>`;
+    };
+
     function render(st) {
+        if (st) lastStatus = st;
+        st = lastStatus;
         const playingFile = st && (st.status === 'playing' || st.status === 'paused') ? baseName(st.current_file) : null;
         document.querySelectorAll('.pa-mini').forEach(function (box) {
             const isCurrent = playingFile && box.dataset.file === playingFile;
@@ -250,11 +266,8 @@ function playAnnouncement(id, title, audioFile) {
 
     document.addEventListener('trumpa:player-status', function (e) { render(e.detail); });
 
-    document.addEventListener('click', function (e) {
-        const btn = e.target.closest('.pa-mini-btn');
-        if (!btn) return;
-        const box = btn.closest('.pa-mini');
-        const stop = box.classList.contains('is-playing');
+    function send(box, stop) {
+        const btn = box.querySelector('.pa-mini-btn');
         btn.disabled = true;
         fetch(stop ? '/api/player/stop' : '/api/player/play', {
             method: 'POST',
@@ -268,7 +281,30 @@ function playAnnouncement(id, title, audioFile) {
         })
         .catch(function () {})
         .finally(function () { btn.disabled = false; });
+    }
+
+    // Start a grey player's file on the PA speakers (used by Preview buttons)
+    window.paMiniPlay = function (box) {
+        if (!box) return;
+        render(null);
+        send(box, false);
+    };
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.pa-mini-btn');
+        if (!btn) return;
+        const box = btn.closest('.pa-mini');
+        send(box, box.classList.contains('is-playing'));
     });
 
     document.addEventListener('DOMContentLoaded', function () { render(null); });
+    // Players added later (tables rebuilt by scripts) get their time filled in
+    new MutationObserver(function (mutations) {
+        const added = mutations.some(function (m) {
+            return Array.prototype.some.call(m.addedNodes, function (n) {
+                return n.nodeType === 1 && (n.matches('.pa-mini') || n.querySelector('.pa-mini'));
+            });
+        });
+        if (added) render(null);
+    }).observe(document.documentElement, { childList: true, subtree: true });
 })();

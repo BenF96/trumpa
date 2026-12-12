@@ -56,6 +56,12 @@ def resolve_audio_path(filename, config=None):
         if os.path.exists(candidate):
             return candidate
 
+    # Previews from Text-to-Speech and the sequence builder (played on the PA by the grey player)
+    if cfg.get('GENERATED_FOLDER'):
+        candidate = os.path.join(cfg['GENERATED_FOLDER'], 'previews', name)
+        if os.path.exists(candidate):
+            return candidate
+
     return os.path.join(cfg['UPLOAD_FOLDER'], name)
 
 

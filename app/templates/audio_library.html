@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pa_player.html" import pa_player %}
 
 {% block title %}Audio Library{% endblock %}
 {% block header_title %}Audio File Manager{% endblock %}
@@ -60,13 +61,7 @@
                                 <i class="far fa-clock me-1 text-muted"></i>{{ '%.1f'|format(f.duration or 0) }}s
                             </td>
                             <td data-label="Play">
-                                <div class="pa-mini" data-file="{{ f.filename }}" data-duration="{{ '%.1f'|format(f.duration or 0) }}">
-                                    <button type="button" class="pa-mini-btn" title="Play on the PA speakers" aria-label="Play {{ f.filename }} on the PA speakers">
-                                        <i class="fas fa-play"></i>
-                                    </button>
-                                    <div class="pa-mini-track"><div class="pa-mini-fill"></div></div>
-                                    <span class="pa-mini-time"></span>
-                                </div>
+                                {{ pa_player(f.filename, f.duration) }}
                             </td>
                             <td class="text-end text-nowrap">
                                 {% if f.filename == 'ring_notification.mp3' %}
@@ -125,13 +120,7 @@
                                 </div>
                             </td>
                             <td data-label="Play">
-                                <div class="pa-mini" data-file="{{ r.filename }}" data-duration="{{ '%.1f'|format(r.duration or 0) }}">
-                                    <button type="button" class="pa-mini-btn" title="Play on the PA speakers" aria-label="Play {{ r.filename }} on the PA speakers">
-                                        <i class="fas fa-play"></i>
-                                    </button>
-                                    <div class="pa-mini-track"><div class="pa-mini-fill"></div></div>
-                                    <span class="pa-mini-time"></span>
-                                </div>
+                                {{ pa_player(r.filename, r.duration) }}
                             </td>
                             <td class="text-end text-nowrap">
                                 <form method="POST" action="{{ url_for('audio.delete_file', folder='recordings', filename=r.filename) }}" class="d-inline" onsubmit="return confirm('Delete recording {{ r.filename }}?');">
