@@ -222,7 +222,7 @@
                 <div class="d-flex align-items-start gap-2 mb-3 pb-2 border-bottom border-secondary border-opacity-10 small">
                     <span class="badge bg-secondary mt-1" style="font-size: 0.65rem;">{{ log.event_type }}</span>
                     <div>
-                        <div class="text-primary-emphasis">{{ log.description }}</div>
+                        <div class="text-primary-emphasis">{{ log.description|nice_log }}</div>
                         <span class="text-muted" style="font-size: 0.75rem;">{{ log.created_at|nice_time }}</span>
                     </div>
                 </div>

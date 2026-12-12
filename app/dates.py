@@ -78,3 +78,24 @@ def nice_duration(seconds, empty='0 sec'):
     if not minutes:
         return f'{secs} sec'
     return f'{minutes} min' + (f' {secs} sec' if secs else '')
+
+
+import re as _re
+
+_LOG_DATE = _re.compile(r'\b(20\d\d-[01]\d-[0-3]\d)\b')
+_LOG_DURATION = _re.compile(r'\((\d+(?:\.\d+)?)s(?=[,)])')
+_LOG_TIME = _re.compile(r'(\bat |\(\w+ - )([0-2]\d:[0-5]\d)(?::[0-5]\d)?\b')
+
+
+def nice_log(text):
+    """Log entries written before the new formats: show their dates, times and
+    durations the new way ("Nov 30, 2026", "7:00 AM", "5 sec") without
+    changing the saved text. Only dates, "(5.29s)"-style durations and
+    times after "at " / "(Daily - " are touched, so names like
+    '12:00 o'clock' stay as typed."""
+    if not text:
+        return text
+    text = _LOG_DATE.sub(lambda m: nice_date(m.group(1)), text)
+    text = _LOG_DURATION.sub(lambda m: '(' + nice_duration(m.group(1)), text)
+    text = _LOG_TIME.sub(lambda m: m.group(1) + nice_time(m.group(2)), text)
+    return text

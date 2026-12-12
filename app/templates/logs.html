@@ -48,7 +48,7 @@
                         <span class="badge bg-secondary">System</span>
                         {% endif %}
                     </td>
-                    <td data-label="Details">{{ log.description }}</td>
+                    <td data-label="Details">{{ log.description|nice_log }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

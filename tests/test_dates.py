@@ -40,3 +40,21 @@ def test_nice_duration_in_minutes():
     assert nice_duration(180) == '3 min'
     assert nice_duration(0) == '0 sec'
     assert nice_duration(None) == '0 sec'
+
+
+def test_old_log_entries_shown_in_new_formats():
+    from app.dates import nice_log
+    assert nice_log("Captured microphone recording 'rec_20261212030657.wav' (5.29s).") == \
+        "Captured microphone recording 'rec_20261212030657.wav' (5 sec)."
+    assert nice_log("Created schedule for sequence 'Flag' (Once on 2026-11-30 at 10:16).") == \
+        "Created schedule for sequence 'Flag' (Once on Nov 30, 2026 at 10:16 AM)."
+    assert nice_log("Scheduled announcement 'Prayer' triggered automatically (Daily - 08:00).") == \
+        "Scheduled announcement 'Prayer' triggered automatically (Daily - 8:00 AM)."
+    assert nice_log("rendered by Piper TTS (Neural, Offline) (14.2s, 213 characters).") == \
+        "rendered by Piper TTS (Neural, Offline) (14 sec, 213 characters)."
+    assert nice_log("Captured microphone recording 'x.wav' (722.09s).").endswith("(12 min 2 sec).")
+    # names are left as typed
+    assert nice_log("Deleted announcement '12:00 o'clock'.") == "Deleted announcement '12:00 o'clock'."
+    # already-new entries are unchanged
+    new = "Created schedule for 'A' (Daily at 8:00 AM)."
+    assert nice_log(new) == new

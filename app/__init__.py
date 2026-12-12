@@ -46,6 +46,8 @@ def create_app(config_class=Config):
     app.jinja_env.filters['nice_time'] = nice_time
     from app.dates import nice_duration
     app.jinja_env.filters['nice_duration'] = nice_duration
+    from app.dates import nice_log
+    app.jinja_env.filters['nice_log'] = nice_log
     app.jinja_env.filters['nice_date'] = nice_date
     app.jinja_env.filters['nice_datetime'] = nice_datetime
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
