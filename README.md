@@ -1,4 +1,4 @@
-# TRUMPA - Offline Public Announcement Management System (v1.31.12122026)
+# TRUMPA - Offline Public Announcement Management System (v1.32.12122026)
 
 Version format: `MAJOR.DEPLOYS.DDMMYYYY` (1 · number of deployed updates · deploy date). The version is set in `app/version.py`.
 

@@ -6,6 +6,7 @@ from app.audio.player import audio_player
 from app.audio.recorder import audio_recorder
 from app.audio.paths import audio_folders
 from app import session_timeout
+from app.network_info import get_access_urls
 
 settings_bp = Blueprint('settings', __name__)
 
@@ -102,5 +103,17 @@ def index():
         input_devices=input_devices,
         output_devices=output_devices,
         chime_options=chime_options,
-        session_timeout_choices=[(m, session_timeout.describe(m)) for m in session_timeout.TIMEOUT_CHOICES]
+        session_timeout_choices=[(m, session_timeout.describe(m)) for m in session_timeout.TIMEOUT_CHOICES],
+        access_urls=get_access_urls(_server_port()),
     )
+
+
+def _server_port():
+    """Port TRUMPA listens on: PORT from the service, else the one this page was opened on."""
+    env_port = os.environ.get('PORT')
+    if env_port and env_port.isdigit():
+        return int(env_port)
+    host = request.host or ''
+    if ':' in host and host.rsplit(':', 1)[1].isdigit():
+        return int(host.rsplit(':', 1)[1])
+    return 5000

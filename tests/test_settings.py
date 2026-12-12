@@ -59,3 +59,33 @@ def test_system_logs_cannot_be_cleared(auth_client, app):
     assert auth_client.post('/logs/clear').status_code in (404, 405)
     with app.app_context():
         assert Log.query.filter_by(description='Keep this log entry').count() == 1
+
+
+def test_settings_shows_pc_access_address(auth_client, monkeypatch):
+    import socket
+    from collections import namedtuple
+    Addr = namedtuple('Addr', 'family address netmask broadcast ptp')
+    Stat = namedtuple('Stat', 'isup duplex speed mtu flags')
+    fake_addrs = {
+        'lo': [Addr(socket.AF_INET, '127.0.0.1', None, None, None)],
+        'wlan0': [Addr(socket.AF_INET, '10.195.68.185', None, None, None)],
+        'docker0': [Addr(socket.AF_INET, '172.17.0.1', None, None, None)],
+        'eth0': [Addr(socket.AF_INET, '169.254.3.3', None, None, None)],
+    }
+    fake_stats = {n: Stat(True, 0, 0, 1500, '') for n in fake_addrs}
+    monkeypatch.setattr('app.network_info.psutil.net_if_addrs', lambda: fake_addrs)
+    monkeypatch.setattr('app.network_info.psutil.net_if_stats', lambda: fake_stats)
+    monkeypatch.setenv('PORT', '5000')
+    page = auth_client.get('/settings').get_data(as_text=True)
+    assert 'Open TRUMPA on a PC' in page
+    assert 'http://10.195.68.185:5000' in page
+    assert 'Wi-Fi' in page
+    for hidden in ('127.0.0.1', '172.17.0.1', '169.254.3.3'):
+        assert f'http://{hidden}' not in page
+
+
+def test_settings_explains_when_not_on_a_network(auth_client, monkeypatch):
+    monkeypatch.setattr('app.network_info.psutil.net_if_addrs', lambda: {})
+    monkeypatch.setattr('app.network_info.psutil.net_if_stats', lambda: {})
+    page = auth_client.get('/settings').get_data(as_text=True)
+    assert 'not connected to a network' in page

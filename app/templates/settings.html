@@ -7,6 +7,37 @@
 <div class="row g-4 justify-content-center">
     <!-- System Hardware & Audio Settings -->
     <div class="col-lg-8">
+        <!-- Network access: the address to open TRUMPA from a PC on the same network -->
+        <div class="card-custom mb-4" id="network-access-card">
+            <h6 class="m-0 font-weight-bold mb-2 text-white">
+                <i class="fas fa-desktop me-2 text-info"></i> Open TRUMPA on a PC
+            </h6>
+            <p class="text-secondary small mb-3">
+                On a PC or laptop connected to the same Wi-Fi or network as this device, open a web browser and go to:
+            </p>
+            {% if access_urls %}
+                {% for a in access_urls %}
+                <div class="access-url-row">
+                    <span class="badge-status badge-success access-url-iface">{{ a.interface }}</span>
+                    <code class="access-url" id="access-url-{{ loop.index }}">{{ a.url }}</code>
+                    <button type="button" class="btn btn-outline-info btn-sm access-url-copy" onclick="copyAccessUrl('access-url-{{ loop.index }}', this)">
+                        <i class="fas fa-copy me-1"></i> Copy
+                    </button>
+                </div>
+                {% endfor %}
+                <p class="text-muted small mt-3 mb-0">
+                    Sign in with your TRUMPA username and password. The address can change if the device reconnects to a
+                    different network or hotspot; this card always shows the current one.
+                </p>
+            {% else %}
+                <div class="text-warning small">
+                    <i class="fas fa-triangle-exclamation me-1"></i>
+                    This device is not connected to a network, so it can't be opened from a PC right now.
+                    Connect it to Wi-Fi or Ethernet, then reload this page.
+                </div>
+            {% endif %}
+        </div>
+
         <form method="POST" action="{{ url_for('settings.index') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
@@ -150,6 +181,29 @@
 </div>
 
 <script>
+function copyAccessUrl(id, btn) {
+    const text = document.getElementById(id).innerText.trim();
+    const done = function () {
+        const old = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-check me-1"></i> Copied';
+        setTimeout(function () { btn.innerHTML = old; }, 1500);
+    };
+    // navigator.clipboard only works on https or localhost; fall back for plain http on the LAN
+    if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text) && done(); });
+    } else if (fallbackCopy(text)) {
+        done();
+    }
+}
+function fallbackCopy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+}
 function testHardwareOutput() {
     const outSelect = document.getElementById('audio_output');
     const selectedDevice = outSelect ? outSelect.value : 'Default Output';

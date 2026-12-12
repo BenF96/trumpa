@@ -9,4 +9,4 @@ Format: MAJOR.DEPLOYS.DDMMYYYY
             committing the bump, and subtract 1
   DDMMYYYY  date of the deploy
 """
-__version__ = '1.31.12122026'
+__version__ = '1.32.12122026'

@@ -534,6 +534,7 @@ body {
 .badge-paused { background: rgba(245, 158, 11, 0.15); color: var(--accent-warning); border: 1px solid var(--accent-warning); }
 .badge-stopped { background: rgba(138, 152, 168, 0.15); color: var(--text-muted); border: 1px solid var(--text-muted); }
 .badge-arch { background: rgba(23, 147, 209, 0.18); color: var(--arch-cyan-bright); border: 1px solid var(--arch-cyan); }
+.badge-success { background: rgba(16, 185, 129, 0.15); color: var(--accent-success); border: 1px solid var(--accent-success); }
 
 /* Data Tables */
 .table-custom {
@@ -1332,3 +1333,28 @@ button:active, .btn:active, .btn-player:active {
     .form-switch .form-check-input { margin-left: -3.4rem; }
     .player-bar-toggle-btn { padding: 6px 18px; top: -34px; }
 }
+
+/* Settings > Open TRUMPA on a PC */
+.access-url-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    background: var(--bg-input);
+}
+.access-url {
+    flex: 1 1 200px;
+    min-width: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    background: none;
+    word-break: break-all;
+    user-select: all;
+}
+.access-url-iface { flex: 0 0 auto; }
+.access-url-copy { flex: 0 0 auto; }
