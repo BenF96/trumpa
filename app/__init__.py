@@ -1,7 +1,7 @@
 import os
-from flask import Flask, redirect, url_for, request
+from flask import Flask, redirect, url_for, request, session
 from flask_wtf.csrf import CSRFProtect
-from flask_login import LoginManager, current_user
+from flask_login import LoginManager, current_user, user_loaded_from_cookie
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from app.config import Config
@@ -16,6 +16,14 @@ login_manager.login_message = None
 @login_manager.user_loader
 def load_user(user_id):
     return db.session.get(User, int(user_id))
+
+@user_loaded_from_cookie.connect
+def _bind_restored_session(sender, user):
+    """"Keep me signed in": a sign-in restored from the remember cookie gets the
+    same browser fingerprint login_user() records. Without it, strong session
+    protection rejects the very next request, logs the user out and deletes the
+    remember cookie, so reopening the app always ended at the login page."""
+    session['_id'] = login_manager._session_identifier_generator()
 
 @event.listens_for(Engine, "connect")
 def set_sqlite_pragma(dbapi_connection, connection_record):

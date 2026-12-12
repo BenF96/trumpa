@@ -63,7 +63,12 @@ def test_keep_signed_in_is_ticked_by_default(client):
 
 def test_keep_signed_in_survives_closing_the_app(client, app):
     client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
-    assert _reopen_app(app, client).get('/announcements').status_code == 200
+    reopened = _reopen_app(app, client)
+    # Several requests: strong session protection used to reject the second
+    # one and delete the remember cookie, ending at the login page.
+    for path in ('/', '/announcements', '/schedules', '/api/player/status'):
+        assert reopened.get(path).status_code == 200, path
+    assert any(ck.key == 'remember_token' for ck in reopened._cookies.values())
 
 
 def test_without_keep_signed_in_closing_the_app_signs_out(client, app):
@@ -75,3 +80,13 @@ def test_sign_out_ends_kept_sign_in(client, app):
     client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
     client.get('/logout')
     assert _reopen_app(app, client).get('/announcements').status_code == 302
+
+
+def test_session_cookie_from_another_browser_is_rejected(client, app):
+    """Strong session protection still stops a copied session cookie."""
+    client.post('/login', data={'username': 'admin', 'password': 'admin123'})
+    stolen = [ck.value for ck in client._cookies.values() if ck.key == 'session'][0]
+    other = app.test_client()
+    other.set_cookie('session', stolen)
+    res = other.get('/announcements', headers={'User-Agent': 'SomeOtherBrowser/1.0'})
+    assert res.status_code == 302
