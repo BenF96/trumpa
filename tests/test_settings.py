@@ -77,8 +77,11 @@ def test_settings_shows_pc_access_address(auth_client, monkeypatch):
     monkeypatch.setattr('app.network_info.psutil.net_if_stats', lambda: fake_stats)
     monkeypatch.setenv('PORT', '5000')
     page = auth_client.get('/settings').get_data(as_text=True)
-    assert 'Open TRUMPA on a PC' in page
+    assert 'Open TRUMPA on a PC or Phone' in page
     assert 'http://10.195.68.185:5000' in page
+    # QR code for phones: generated offline from the bundled library
+    assert 'data-qr-url="http://10.195.68.185:5000"' in page
+    assert 'vendor/qrcode-generator/qrcode.js' in page
     assert 'Wi-Fi' in page
     for hidden in ('127.0.0.1', '172.17.0.1', '169.254.3.3'):
         assert f'http://{hidden}' not in page

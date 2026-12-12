@@ -10,29 +10,33 @@
         <!-- Network access: the address to open TRUMPA from a PC on the same network -->
         <div class="card-custom mb-4" id="network-access-card">
             <h6 class="m-0 font-weight-bold mb-2 text-white">
-                <i class="fas fa-desktop me-2 text-info"></i> Open TRUMPA on a PC
+                <i class="fas fa-desktop me-2 text-info"></i> Open TRUMPA on a PC or Phone
             </h6>
             <p class="text-secondary small mb-3">
-                On a PC or laptop connected to the same Wi-Fi or network as this device, open a web browser and go to:
+                Connect the PC or phone to the same Wi-Fi or network as this device. On a phone, scan the QR code with the
+                camera; on a PC, open a web browser and go to the address.
             </p>
             {% if access_urls %}
                 {% for a in access_urls %}
                 <div class="access-url-row">
-                    <span class="badge-status badge-success access-url-iface">{{ a.interface }}</span>
-                    <code class="access-url" id="access-url-{{ loop.index }}">{{ a.url }}</code>
-                    <button type="button" class="btn btn-outline-info btn-sm access-url-copy" onclick="copyAccessUrl('access-url-{{ loop.index }}', this)">
-                        <i class="fas fa-copy me-1"></i> Copy
-                    </button>
+                    <div class="access-qr" data-qr-url="{{ a.url }}" role="img" aria-label="QR code for {{ a.url }}"></div>
+                    <div class="access-url-info">
+                        <span class="badge-status badge-success access-url-iface">{{ a.interface }}</span>
+                        <code class="access-url" id="access-url-{{ loop.index }}">{{ a.url }}</code>
+                        <button type="button" class="btn btn-outline-info btn-sm access-url-copy" onclick="copyAccessUrl('access-url-{{ loop.index }}', this)">
+                            <i class="fas fa-copy me-1"></i> Copy
+                        </button>
+                    </div>
                 </div>
                 {% endfor %}
                 <p class="text-muted small mt-3 mb-0">
                     Sign in with your TRUMPA username and password. The address can change if the device reconnects to a
-                    different network or hotspot; this card always shows the current one.
+                    different network or hotspot; this card always shows the current address and QR code.
                 </p>
             {% else %}
                 <div class="text-warning small">
                     <i class="fas fa-triangle-exclamation me-1"></i>
-                    This device is not connected to a network, so it can't be opened from a PC right now.
+                    This device is not connected to a network, so it can't be opened from a PC or phone right now.
                     Connect it to Wi-Fi or Ethernet, then reload this page.
                 </div>
             {% endif %}
@@ -180,7 +184,20 @@
     </div>
 </div>
 
+<script src="{{ url_for('static', filename='vendor/qrcode-generator/qrcode.js') }}?v=1.4.4"></script>
 <script>
+// QR code for each access address (generated offline in the browser)
+document.querySelectorAll('.access-qr[data-qr-url]').forEach(function (box) {
+    try {
+        const qr = qrcode(0, 'M');          // auto size, medium error correction
+        qr.addData(box.dataset.qrUrl);
+        qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+    } catch (e) {
+        box.style.display = 'none';
+    }
+});
+
 function copyAccessUrl(id, btn) {
     const text = document.getElementById(id).innerText.trim();
     const done = function () {

@@ -1,6 +1,6 @@
-# TRUMPA - Offline Public Announcement Management System (v1.33)
+# TRUMPA - Offline Public Announcement Management System (v1.34)
 
-Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHub commit ID of the running code), e.g. `1.33.37adf91`. `MAJOR.DEPLOYS` is set in `app/version.py`; the commit ID is read from git when the app starts and is shown in the sidebar, the dashboard's System Specs card and `/api/health`.
+Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHub commit ID of the running code), e.g. `1.34.ee44210`. `MAJOR.DEPLOYS` is set in `app/version.py`; the commit ID is read from git when the app starts and is shown in the sidebar, the dashboard's System Specs card and `/api/health`.
 
 **TRUMPA** is a completely offline, autonomous Public Announcement Management System for a dedicated 64-bit ARM Linux device (Debian 13 "trixie", labwc desktop) with a touchscreen and speakers.
 
@@ -13,6 +13,7 @@ Version format: `MAJOR.DEPLOYS.COMMIT` (1 · number of deployed updates · GitHu
    - Dynamic dark & light mode switcher.
    - System resource monitor (CPU, RAM, Disk Space via `psutil`) and live system specs (OS, kernel, CPU, memory).
    - Screen standby: after the idle time set in **Settings → Session Timeout** (default 5 minutes) the screen powers off; a tap turns it back on without signing out.
+   - Remote access: **Settings → Open TRUMPA on a PC or Phone** shows the device's current address (e.g. `http://10.195.68.185:5000`) with a QR code to scan from a phone on the same network. The QR code is generated offline by the bundled [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) library (MIT, `app/static/vendor/qrcode-generator`).
    - "Keep me signed in on this device" keeps the login across app restarts until **Sign Out**.
 
 2. **Announcement Management**
