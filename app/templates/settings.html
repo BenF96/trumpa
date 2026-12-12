@@ -137,6 +137,20 @@
             </div>
 
             <!-- Notification Chime & Alert Bell Settings Card -->
+            <div class="card-custom mb-4" id="display-card">
+                <h6 class="m-0 font-weight-bold mb-3 text-white">
+                    <i class="fas fa-wand-magic-sparkles me-2 text-info"></i> Display
+                </h6>
+                <div class="form-check form-switch mb-1">
+                    <input class="form-check-input" type="checkbox" id="particles-toggle" checked>
+                    <label class="form-check-label fw-bold text-light" for="particles-toggle">Live particle background</label>
+                </div>
+                <p class="text-secondary small mb-0">
+                    Slowly moving dots behind the pages. Changes straight away and only on this screen,
+                    so the device and a phone can each choose. Turn it off if the screen feels slow.
+                </p>
+            </div>
+
             <div class="card-custom mb-4">
                 <h6 class="m-0 font-weight-bold mb-3 text-white">
                     <i class="fas fa-bell me-2 text-warning"></i> Notification Chime & Alert Bell
@@ -303,5 +317,12 @@ function testChimePlayback() {
         window.paMiniPlay(playerBox.querySelector('.pa-mini'));
     }
 }
+    // Display > Live particle background (this screen only, not saved with the form)
+    document.addEventListener('DOMContentLoaded', function() {
+        const t = document.getElementById('particles-toggle');
+        if (!t || !window.trumpaParticles) return;
+        t.checked = window.trumpaParticles.isOn();
+        t.addEventListener('change', function() { window.trumpaParticles.set(t.checked); });
+    });
 </script>
 {% endblock %}

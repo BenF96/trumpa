@@ -1703,3 +1703,8 @@ h6 { font-size: 0.98rem; font-weight: 700; line-height: 1.35; }
 #wrapper:not(.sidebar-compact) #sidebar .sidebar-header:has(.brand-seal) .brand-seal { width: 40px; height: 40px; }
 #wrapper:not(.sidebar-compact) #sidebar .sidebar-header:has(.brand-seal) .brand-text { min-width: 0; }
 #wrapper:not(.sidebar-compact) #sidebar .sidebar-header:has(.brand-seal) .brand-text span { letter-spacing: 0.6px; font-size: 0.64rem; }
+
+/* Live particle background: one canvas behind everything */
+#trumpa-particles { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+#trumpa-particles[hidden] { display: none; }
+#wrapper, .login-shell { position: relative; z-index: 1; }

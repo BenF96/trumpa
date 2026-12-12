@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/trumpa-logo.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}?v=2.0.1">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.1.8">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.1.9">
     <link rel="stylesheet" href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}?v=6.4.0">
     <style>
         html, body { overflow: auto; }
@@ -19,8 +19,8 @@
             align-items: center;
             justify-content: center;
             padding: 1.5rem;
-            background: radial-gradient(circle at 50% 0%, rgba(214, 28, 78, 0.12) 0%, var(--bg-main) 60%);
         }
+        html, body { background: var(--bg-main) radial-gradient(circle at 50% 0%, rgba(214, 28, 78, 0.12) 0%, var(--bg-main) 60%) no-repeat fixed; min-height: 100%; }
         .login-card {
             width: 100%;
             max-width: 400px;
@@ -139,5 +139,6 @@
         } catch (e) {}
     })();
 </script>
+<script src="{{ url_for('static', filename='js/particles.js') }}?v=1.0.0"></script>
 </body>
 </html>
