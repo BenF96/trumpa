@@ -25,11 +25,10 @@ def login():
     if request.method == 'POST':
         username = (request.form.get('username') or '').strip()
         password = request.form.get('password') or ''
-        remember = bool(request.form.get('remember'))
 
         user = User.query.filter_by(username=username).first()
         if user and user.check_password(password):
-            login_user(user, remember=remember)
+            login_user(user)
             db.session.add(Log(event_type='System', description=f"User '{user.username}' logged in."))
             db.session.commit()
             next_url = _safe_next_url(request.form.get('next') or request.args.get('next'))

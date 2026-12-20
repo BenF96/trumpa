@@ -5,8 +5,8 @@ until curl -s http://127.0.0.1:5000 > /dev/null; do
 done
 
 # TRUMPA runs in its own Chromium profile, kept between launches. The login
-# session cookie lasts only while the window is open, so closing TRUMPA logs
-# you out - unless "Keep me signed in" was ticked, whose cookie is saved.
+# session cookie lasts only while the window is open, so closing TRUMPA always
+# logs you out.
 PROFILE_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/trumpa-app"
 mkdir -p "$PROFILE_DIR"
 

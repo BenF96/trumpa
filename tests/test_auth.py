@@ -56,30 +56,37 @@ def _reopen_app(app, old_client):
     return fresh
 
 
-def test_keep_signed_in_is_ticked_by_default(client):
+def test_login_page_has_no_keep_signed_in_option(client):
     page = client.get('/login')
-    assert b'id="remember" name="remember" checked' in page.data
+    assert b'name="remember"' not in page.data
+    assert b'Keep me signed in' not in page.data
 
 
-def test_keep_signed_in_survives_closing_the_app(client, app):
-    client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
-    reopened = _reopen_app(app, client)
-    # Several requests: strong session protection used to reject the second
-    # one and delete the remember cookie, ending at the login page.
-    for path in ('/', '/announcements', '/schedules', '/api/player/status'):
-        assert reopened.get(path).status_code == 200, path
-    assert any(ck.key == 'remember_token' for ck in reopened._cookies.values())
-
-
-def test_without_keep_signed_in_closing_the_app_signs_out(client, app):
+def test_closing_the_app_signs_out(client, app):
     client.post('/login', data={'username': 'admin', 'password': 'admin123'})
+    assert client.get('/announcements').status_code == 200
     assert _reopen_app(app, client).get('/announcements').status_code == 302
 
 
-def test_sign_out_ends_kept_sign_in(client, app):
+def test_login_never_sets_a_remember_cookie(client):
+    # Even a form that still sends the old checkbox value
     client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
-    client.get('/logout')
-    assert _reopen_app(app, client).get('/announcements').status_code == 302
+    assert not any(ck.key == 'remember_token' for ck in client._cookies.values())
+
+
+def test_old_remember_cookie_no_longer_signs_in(client, app):
+    """A remember cookie saved before "Keep me signed in" was removed is ignored
+    and deleted, so that browser has to log in again."""
+    from flask_login import login_user
+    from app.models import User
+    with app.test_request_context():
+        login_user(User.query.filter_by(username='admin').first(), remember=True)
+        resp = app.make_response('')
+        app.login_manager._update_remember_cookie(resp)
+        cookie = resp.headers['Set-Cookie'].split(';')[0].split('=', 1)[1]
+    client.set_cookie('remember_token', cookie)
+    assert client.get('/announcements').status_code == 302
+    assert not any(ck.key == 'remember_token' for ck in client._cookies.values())
 
 
 def test_session_cookie_from_another_browser_is_rejected(client, app):

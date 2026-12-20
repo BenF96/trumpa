@@ -1,6 +1,5 @@
 import os
 import secrets
-from datetime import timedelta
 
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 
@@ -80,12 +79,7 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
 
-    # "Keep me signed in on this device" (ticked by default on the login page):
-    # the sign-in survives closing the app for a year, until the user signs out.
-    # (Do not enable REMEMBER_COOKIE_REFRESH_EACH_REQUEST: Flask-Login would then
-    # keep users signed in even when they untick the box.)
-    REMEMBER_COOKIE_DURATION = timedelta(days=365)
-    REMEMBER_COOKIE_HTTPONLY = True
-    REMEMBER_COOKIE_SAMESITE = 'Lax'
+    # No "Keep me signed in": the login cookie ends when the browser window
+    # closes, so closing TRUMPA always signs out (see forget_remember_cookie).
     WTF_CSRF_TIME_LIMIT = None  # tokens last as long as the login session
 
