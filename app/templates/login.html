@@ -5,8 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Sign In | TRUMPA</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/trumpa-icon.svg') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/trumpa-icon-512.png') }}">
+    <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/trumpa-icon-512.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}?v=2.0.0">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=2.0.1">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         html, body { overflow: auto; }
@@ -36,9 +39,13 @@
             align-items: center;
             justify-content: center;
             margin: 0 auto 1rem;
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid rgba(239, 68, 68, 0.3);
-            font-size: 1.75rem;
+            overflow: hidden;
+            box-shadow: 0 6px 20px var(--arch-cyan-glow);
+        }
+        .login-logo img {
+            width: 100%;
+            height: 100%;
+            display: block;
         }
         .login-footer-note {
             font-size: 0.75rem;
@@ -51,7 +58,7 @@
     <div class="login-card">
         <div class="text-center mb-4">
             <div class="login-logo">
-                <i class="fab fa-raspberry-pi text-danger"></i>
+                <img src="{{ url_for('static', filename='img/trumpa-icon.svg') }}" alt="TRUMPA">
             </div>
             <h4 class="fw-bold mb-1">TRUMPA</h4>
             <span class="text-secondary small">Sign in to the PA System dashboard</span>

@@ -171,6 +171,27 @@ body {
     border: 1px solid rgba(255,255,255,0.2);
 }
 
+.brand-logo--img {
+    background: none;
+    border: none;
+    overflow: hidden;
+}
+
+.brand-logo--img img,
+.header-brand-icon {
+    display: block;
+}
+
+.brand-logo--img img {
+    width: 100%;
+    height: 100%;
+}
+
+.header-brand-icon {
+    width: 20px;
+    height: 20px;
+}
+
 .brand-text h4 {
     font-weight: 800;
     letter-spacing: 1px;
