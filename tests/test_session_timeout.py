@@ -99,3 +99,19 @@ def test_new_login_starts_a_fresh_idle_clock(client, app, clock):
     client.get('/announcements')                       # times out
     client.post('/login', data={'username': 'admin', 'password': 'admin123'})
     assert client.get('/announcements').status_code == 200
+
+
+def test_login_without_remember_ends_on_server_restart(auth_client, monkeypatch):
+    assert auth_client.get('/settings').status_code == 200
+    monkeypatch.setattr(session_timeout, 'BOOT_ID', 'restarted')
+    resp = auth_client.get('/settings')
+    assert resp.status_code == 302
+    assert '/login' in resp.headers['Location']
+    assert auth_client.get('/settings').status_code == 302
+
+
+def test_remembered_login_survives_server_restart(client, monkeypatch):
+    client.post('/login', data={'username': 'admin', 'password': 'admin123', 'remember': 'on'})
+    assert client.get('/settings').status_code == 200
+    monkeypatch.setattr(session_timeout, 'BOOT_ID', 'restarted')
+    assert client.get('/settings').status_code == 200

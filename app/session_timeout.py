@@ -6,10 +6,14 @@ the signed-in user is logged out. Background polling (player status, system
 stats, recorder level, sequence status) does not count as activity, so a page
 left open is still logged out. The browser sends a keep-alive ping while the
 user is typing or clicking on a page that makes no other requests.
+
+A sign-in without "Keep me signed in" also ends when the server restarts
+(e.g. the Pi reboots), even if the browser kept its session cookie.
 """
+import secrets
 import time
 
-from flask import flash, jsonify, redirect, request, session, url_for
+from flask import current_app, flash, jsonify, redirect, request, session, url_for
 from flask_login import current_user, logout_user
 
 from app.models import Log, Setting, db
@@ -29,6 +33,9 @@ BACKGROUND_PATHS = (
 PING_PATH = '/api/session/ping'
 
 _ACTIVITY_KEY = '_last_activity'
+_BOOT_KEY = '_boot_id'
+# New on every server start, so sessions from before a restart can be told apart
+BOOT_ID = secrets.token_hex(8)
 
 
 def timeout_minutes():
@@ -53,6 +60,19 @@ def check_idle_timeout():
     """before_request hook: log out an idle user, otherwise record user activity."""
     if not current_user.is_authenticated:
         return None
+
+    if session.get(_BOOT_KEY) != BOOT_ID:
+        if request.cookies.get(current_app.config.get('REMEMBER_COOKIE_NAME', 'remember_token')):
+            # "Keep me signed in" was ticked: carry the login into this server run
+            session[_BOOT_KEY] = BOOT_ID
+        else:
+            logout_user()
+            session.pop(_ACTIVITY_KEY, None)
+            session.pop(_BOOT_KEY, None)
+            if request.path.startswith('/api/') or request.path in BACKGROUND_PATHS:
+                return jsonify({'error': 'Session expired', 'session_expired': True}), 401
+            return redirect(url_for('auth.login', next=request.path if request.method == 'GET' else None))
+
     minutes = timeout_minutes()
     now = time.time()
     last = session.get(_ACTIVITY_KEY)
@@ -77,6 +97,7 @@ def check_idle_timeout():
 def mark_activity():
     """Starts the idle clock afresh (on login, so an old timestamp can't expire a new session)."""
     session[_ACTIVITY_KEY] = time.time()
+    session[_BOOT_KEY] = BOOT_ID
 
 
 def init_app(app):
